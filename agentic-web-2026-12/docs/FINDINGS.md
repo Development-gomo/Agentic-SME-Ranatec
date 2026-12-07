@@ -15,7 +15,7 @@ Re-checked on the 2026-12-07 crawl (all three locales) and the WordPress REST AP
 | 5 | Empty "Fading Simulator" category | Open (0 products) |
 | 6 | "600–6000 MHz" band reject blurb | Open |
 | 7 | Bare accessory records | Open |
-| 8 | No `Product` schema on product pages | **Fixed** (plugin 1.4.0 adds a Product node to Yoast's graph) |
+| 8 | No `Product` schema on product pages | **Closed, by decision:** plugin 1.4.0–1.5.0 added a Product node; Google requires offers with a price, a review or an aggregateRating, which Ranatec does not publish, so it was reported as a markup error on every product page (Semrush, 2026-11-30). Removed in 1.5.1 at the client's request (switchable: `RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA` / filter `ranatec_agent_output_product_schema`) |
 | 9 | Duplicate Open Graph tags on product pages | **Fixed** (one `og:title` per product page) |
 | 10 | Organization `areaServed: "US"` | Open |
 | 11 | No hreflang on product pages | Fixed (2026-11-20) |

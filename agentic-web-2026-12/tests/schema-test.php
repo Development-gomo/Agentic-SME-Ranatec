@@ -16,8 +16,18 @@ function get_attached_file($id) { return false; }
 require dirname(__DIR__) . '/ranatec-api/ranatec-api.php';
 $ok = function ($n, $c, $i = '') { echo ($c ? 'PASS ' : 'FAIL ') . $n . ($i !== '' ? " ($i)" : '') . "\n"; };
 
-// ---- Yoast: one graph, Product added, WebPage → mainEntity
+// ---- Default (since 1.5.1): Product schema OFF — Yoast's graph untouched, no #product anywhere
 $fixture = json_decode(file_get_contents(__DIR__ . '/fixtures/yoast-graph-ri-268.json'), true);
+$off = Ranatec_Agent_Product_Schema::yoast_graph($fixture['@graph']);
+$ok('Product schema is off by default', Ranatec_Agent_Product_Schema::enabled() === false);
+$ok('default: Yoast graph unchanged on a product page (WebPage, ImageObject, BreadcrumbList, WebSite, Organization)', $off === $fixture['@graph'] && strpos(json_encode($off), '#product') === false && strpos(json_encode($off), '"Product"') === false, implode(', ', array_map(fn($x) => is_array($x['@type']) ? implode('/', $x['@type']) : $x['@type'], $off)));
+ob_start(); Ranatec_Agent_Product_Schema::standalone(); $none = ob_get_clean();
+$ok('default: no standalone Product JSON-LD block', $none === '');
+$ok('default: WooCommerce product markup passed through untouched', Ranatec_Agent_Product_Schema::drop_woocommerce_product(['@type' => 'Product', 'x' => 1]) === ['@type' => 'Product', 'x' => 1]);
+
+// ---- Switched on (filter ranatec_agent_output_product_schema): the full node, as in 1.4.0–1.5.0
+$GLOBALS['filter_overrides']['ranatec_agent_output_product_schema'] = true;
+$ok('the filter switches it on', Ranatec_Agent_Product_Schema::enabled() === true);
 $graph = Ranatec_Agent_Product_Schema::yoast_graph($fixture['@graph']);
 $products = array_values(array_filter($graph, fn($p) => in_array('Product', (array) ($p['@type'] ?? []), true)));
 $p = $products[0] ?? [];

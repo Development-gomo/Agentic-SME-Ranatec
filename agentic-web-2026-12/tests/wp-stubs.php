@@ -23,7 +23,7 @@ function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES, "UTF-8"
 function sanitize_title($s) { return strtolower(preg_replace('/[^a-z0-9-]/i', '', (string) $s)); }
 function get_transient($k) { $f = sys_get_temp_dir() . "/rl-$k"; return is_file($f) ? (int) file_get_contents($f) : false; }
 function set_transient($k, $v, $t) { file_put_contents(sys_get_temp_dir() . "/rl-$k", $v); }
-function apply_filters($h, $v) { return $v; }
+function apply_filters($h, $v, ...$a) { return array_key_exists($h, $GLOBALS["filter_overrides"] ?? []) ? $GLOBALS["filter_overrides"][$h] : $v; }
 function do_action(...$a) {}
 /** Options: values written in this process (update_option / the fake options table) win over WP_OPTION_<name> env vars. */
 $GLOBALS['wp_options'] = [];

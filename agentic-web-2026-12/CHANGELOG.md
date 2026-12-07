@@ -1,5 +1,26 @@
 # Changelog — Ranatec Agentic Web package
 
+## 1.5.1 — 2026-12-07 (`agentic-web-2026-12`)
+
+Removes the schema.org **Product** JSON-LD from product pages, at Ranatec's request. Same crawl and data as 1.5.0.
+
+- **Why:** Semrush's audit of 2026-11-30 reported "Structured data contains markup errors" on all 318 product pages in en-US, `/en-gb/` and `/en-ca/`. The cause was the Product node that plugin 1.4.0–1.5.0 added to Yoast's schema graph. Its Offer carries no price, and Google's Rich Results Test fails it with "Either offers, review or aggregateRating should be specified". Ranatec publishes no prices and has no reviews.
+- **What changed:** in `ranatec-api/includes/class-product-schema.php`, the whole feature is now behind one switch, **off by default**. While it's off:
+  - no Product node is added to Yoast's graph;
+  - the WebPage gets no `mainEntity` pointing to `…#product`, so there's no dangling `@id`, and no other `#product` reference remains;
+  - no standalone Product block is printed on sites without Yoast;
+  - WooCommerce's own product markup is left alone. It doesn't emit Product JSON-LD on ranatec.com: pages from before 1.4.0 carried only Yoast's graph and an Organization block.
+
+  Yoast's WebPage, ImageObject, BreadcrumbList, WebSite and Organization pieces are exactly as Yoast builds them.
+- **To switch it back on** (for example once prices or reviews are published): `define('RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA', true);` in `wp-config.php`, or `add_filter('ranatec_agent_output_product_schema', '__return_true');`. The code is kept, and still tested with the switch on.
+- **Unchanged:** llms.txt, llms-full.txt, `/agent/`, `/agent/v1/*.json` (product data including SKU, category, description, datasheets and "price on request"), the `<link rel="alternate">` tags, the MCP server, and the quote and enquiry endpoints. Only the version stamps in those files move to 1.5.1.
+- `docs/FINDINGS.md` #8 is updated. 5 new tests check the default behaviour against the live Yoast graph of the RI 268 page (208 in total).
+
+Deploy:
+1. Upload `release/ranatec-api-1.5.1.zip` in WordPress (**Plugins → Add New → Upload Plugin → Replace current**), not through the file editor.
+2. Purge the page cache (LiteSpeed Cache → Purge All on ranatec.com).
+3. Test a root, an `/en-gb/` and an `/en-ca/` product page in Google's Rich Results Test.
+
 ## 1.5.0 — 2026-12-07 (`agentic-web-2026-12`)
 
 A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ on **2026-12-07** in all three locales (en-US `/`, en-GB `/en-gb/`, en-CA `/en-ca/`), compared with package **1.4.0** (crawl of 2026-11-20, folder `agentic-web-2026-11`, which was not modified).

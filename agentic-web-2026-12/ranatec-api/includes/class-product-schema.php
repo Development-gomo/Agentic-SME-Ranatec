@@ -10,6 +10,18 @@
  * Data: the plugin's products.json (model number, specifications, datasheets, categories, image, URL — the same
  * data the API serves) plus WooCommerce (SKU, stock status) when available. The Offer has availability and a
  * priceSpecification describing "price on request" — Ranatec publishes no prices, so no price value is given.
+ *
+ * OFF by default since 1.5.1. Google requires a Product to carry offers with a price, a review or an
+ * aggregateRating ("Either offers, review or aggregateRating should be specified"), and Ranatec publishes no prices
+ * and has no reviews, so the node was reported as a markup error on every product page (Semrush, 2026-11-30).
+ * While off, nothing on the page changes: no Product node, no WebPage mainEntity pointing to it, no standalone
+ * block, and WooCommerce's own product markup is left alone. Product data in /agent/, llms*.txt and /agent/v1/ is
+ * not affected (it is not built from this class).
+ *
+ * To switch it back on (e.g. once prices or reviews are published), either
+ *   define('RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA', true);            // wp-config.php
+ * or
+ *   add_filter('ranatec_agent_output_product_schema', '__return_true');
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -22,6 +34,13 @@ class Ranatec_Agent_Product_Schema
         add_filter('wpseo_schema_graph', [__CLASS__, 'yoast_graph'], 20, 2);
         add_action('wp_head', [__CLASS__, 'standalone'], 40);
         add_filter('woocommerce_structured_data_product', [__CLASS__, 'drop_woocommerce_product'], 99);
+    }
+
+    /** Whether the Product node is output (default: no). Constant first, then the filter can override it. */
+    public static function enabled()
+    {
+        $default = defined('RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA') ? (bool) RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA : false;
+        return (bool) apply_filters('ranatec_agent_output_product_schema', $default);
     }
 
     /** The products.json item for the product page being viewed, or null. */
@@ -121,6 +140,9 @@ class Ranatec_Agent_Product_Schema
     /** Yoast: add the Product to its graph and make it the WebPage's main entity. */
     public static function yoast_graph($graph, $context = null)
     {
+        if (!self::enabled()) {
+            return $graph;   // switched off: Yoast's graph exactly as Yoast built it
+        }
         $p = self::current_item();
         if (!$p || !is_array($graph)) {
             return $graph;
@@ -154,7 +176,7 @@ class Ranatec_Agent_Product_Schema
     /** No Yoast: one JSON-LD block with the Product. */
     public static function standalone()
     {
-        if (defined('WPSEO_VERSION') || !($p = self::current_item())) {
+        if (!self::enabled() || defined('WPSEO_VERSION') || !($p = self::current_item())) {
             return;
         }
         $node = ['@context' => 'https://schema.org'] + self::node($p, self::wc_data());
@@ -164,6 +186,7 @@ class Ranatec_Agent_Product_Schema
     /** WooCommerce's Product would be a second, conflicting Product on the same page (it carries a price field). */
     public static function drop_woocommerce_product($markup)
     {
-        return self::current_item() ? [] : $markup;
+        // Only needed while this plugin prints its own Product; when off, WooCommerce's output is left as it is.
+        return self::enabled() && self::current_item() ? [] : $markup;
     }
 }
