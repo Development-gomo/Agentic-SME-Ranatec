@@ -5,7 +5,7 @@
 A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ on **2026-12-07** in all three locales (en-US `/`, en-GB `/en-gb/`, en-CA `/en-ca/`), compared with package **1.4.0** (crawl of 2026-11-20, folder `agentic-web-2026-11`, which was not modified).
 
 ### How the comparison was made
-- **Crawl:** Yoast sitemaps in all three locales → 442 URLs, all downloaded (0 empty pages), plus a Firecrawl site map (446 links) to find pages outside the sitemaps, and a Firecrawl batch scrape of all URLs plus the careers site to cross-check product specifications ({FIRECRAWL}).
+- **Crawl:** Yoast sitemaps in all three locales → 442 URLs, all downloaded (0 empty pages), plus a Firecrawl site map (446 links) to find pages outside the sitemaps, and a Firecrawl batch scrape of all URLs plus the careers site to cross-check product specifications (443 of 443 pages, all HTTP 200; **425 specification rows, 601 values, 0 mismatches**).
 - **WordPress REST API:** every published page, post, product and product category in en-US, en-GB and en-CA, with their edit dates, to find anything created, edited or unpublished since 2026-11-20.
 - **Content check:** the crawl was run through the package's extraction pipeline, and every entity (company, 82 products, 12 categories, 44 news items, pages, 3 solutions, 12 FAQ) was compared field by field with 1.4.0. Every difference was verified against the live HTML.
 - **Live checks:** HTTP status of every URL that dropped out of the sitemaps; the main menu; the homepage in all three locales; the contact page; the Organization and Product structured data; robots.txt.
