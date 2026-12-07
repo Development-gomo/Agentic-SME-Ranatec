@@ -9,6 +9,7 @@ A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ 
 - **WordPress REST API:** every published page, post, product and product category in en-US, en-GB and en-CA, with their edit dates, to find anything created, edited or unpublished since 2026-11-20.
 - **Content check:** the crawl was run through the package's extraction pipeline, and every entity (company, 82 products, 12 categories, 44 news items, pages, 3 solutions, 12 FAQ) was compared field by field with 1.4.0. Every difference was verified against the live HTML.
 - **Live checks:** HTTP status of every URL that dropped out of the sitemaps; the main menu; the homepage in all three locales; the contact page; the Organization and Product structured data; robots.txt.
+- **Link check:** all 705 ranatec.com URLs referenced by the new package resolve: 696 × 200/206, 6 documented 301s (API base and 5 legacy URLs), 3 checkout → quote-list 302s (empty cart); none points to `/request-quote/`.
 - **Second review (missed pages):**
   - every sitemap `lastmod` after the last build, all locales (only the pages listed below, plus category dates that follow their newest product);
   - every public WordPress content type, including author cards, Avada portfolio and FAQ, blocks and the RFQ PDF template (nothing edited);

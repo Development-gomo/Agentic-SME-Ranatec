@@ -12,7 +12,7 @@ An AI-agent-ready layer for **[ranatec.com](https://ranatec.com/)** (WordPress +
 | Product categories | 11 + an "accessories" grouping |
 | Specification rows | 425 (all cross-verified against an independent Firecrawl scrape: 0 mismatches) |
 | Careers | career.ranatec.com (Teamtailor), 1 open position |
-| Referenced URLs link-checked | 719 in 1.3.0 (2026-11-20): 712 on ranatec.com all resolve — 700 × 200, 5 documented legacy 301s, 3 checkout → cart 302s (empty cart), 3 careers URLs (verified through Firecrawl), and the API base `/agent/v1`, which now 301s to `index.json`. Of the 7 external URLs, the MCP Server Card schema URL required by SEP-2127 (`static.modelcontextprotocol.io/…/server-card.schema.json`) is not published yet (404 upstream) |
+| Referenced URLs link-checked | 705 in 1.5.0 (2026-12-07), all on ranatec.com: 696 × 200/206, 6 documented 301s (the API base `/agent/v1` → `index.json` and 5 legacy URLs), 3 checkout → quote-list 302s (empty cart); 0 errors |
 
 ## Deliverables
 
