@@ -9,6 +9,14 @@ A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ 
 - **WordPress REST API:** every published page, post, product and product category in en-US, en-GB and en-CA, with their edit dates, to find anything created, edited or unpublished since 2026-11-20.
 - **Content check:** the crawl was run through the package's extraction pipeline, and every entity (company, 82 products, 12 categories, 44 news items, pages, 3 solutions, 12 FAQ) was compared field by field with 1.4.0. Every difference was verified against the live HTML.
 - **Live checks:** HTTP status of every URL that dropped out of the sitemaps; the main menu; the homepage in all three locales; the contact page; the Organization and Product structured data; robots.txt.
+- **Second review (missed pages):**
+  - every sitemap `lastmod` after the last build, all locales (only the pages listed below, plus category dates that follow their newest product);
+  - every public WordPress content type, including author cards, Avada portfolio and FAQ, blocks and the RFQ PDF template (nothing edited);
+  - media uploaded or changed since 2026-11-20 (only the three RI 263 rev. E datasheet files);
+  - every internal link on all 442 pages, for pages outside the sitemaps (only pagination, the empty Fading Simulator category and the legacy links of `docs/FINDINGS.md` #16, all with unchanged status);
+  - the Firecrawl text of every en-GB / en-CA page against en-US (all 164 product pairs identical; the remaining differences are the known WPML differences in categories, news links and legacy articles, plus the en-US homepage edits).
+
+  It found two things the first pass had missed: two more parts of the en-US homepage edit (listed below), and that **Contact Us still carries the old agent notice** (the first pass had wrongly reported it removed; Contact Us was not edited, and `docs/FINDINGS.md` #18 is corrected).
 
 ### Pages added
 **None.** No page, post, product or product category was created on ranatec.com since 2026-11-20. Three kinds of URLs are new in the sitemaps, and none of them is a new page:
@@ -21,7 +29,7 @@ A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ 
 |---|---|---|---|
 | [Tunable Band Reject Filter RI 263](https://ranatec.com/product/tunable-band-reject-filter-ri-263/) | en-US, en-GB, en-CA (edited 2026-11-25) | Datasheet **rev. D → rev. E** (`RI-263-Datasheet-rev.-E.pdf`); feature "35 dB band reject depth as standard" → **"25 dB band reject depth as standard"**. Specification table unchanged. en-GB and en-CA still also link rev. D (#26). | Product data, `/agent/`, `llms-full.txt`, API |
 | [Optical Fiber Feedthru RI 4196](https://ranatec.com/product/optical-fiber-feedthru-ri-4196/) | en-US, en-GB, en-CA (edited 2026-12-01) | Re-saved; no change to its name, texts, specifications, datasheet or image | `date_modified` |
-| [Homepage](https://ranatec.com/) | en-US (edited 2026-12-03), en-GB and en-CA (2026-12-02) | en-US: "EQUIPEMENT" corrected; the AI-agent notice rewritten as a description (agent page, llms.txt, ARD manifest, `request_quote`, `submit_inquiry`, consent); one meta description instead of two. en-GB / en-CA: one meta description; typo and old notice still there. All three: new "Ask an engineer" link; ~1.7 MB of inline CSS (#25). | `date_modified`; `docs/HOMEPAGE-FIXES.md` status |
+| [Homepage](https://ranatec.com/) | en-US (edited 2026-12-03), en-GB and en-CA (2026-12-02) | en-US: "EQUIPEMENT" corrected; the AI-agent notice rewritten as a description (agent page, llms.txt, ARD manifest, `request_quote`, `submit_inquiry`, consent); one meta description instead of two; the featured-product links now read "Read more about the Tunable Band Reject Filter RI-268" and "Read more about the 4x4 Butler Matrix RI-3041"; the FAQ accordion headings are no longer links. en-GB / en-CA: one meta description; typo and old notice still there. All three: new "Ask an engineer" link; ~1.7 MB of inline CSS (#25). | `date_modified`; `docs/HOMEPAGE-FIXES.md` status |
 | [Shop](https://ranatec.com/shop/) | en-US (edited 2026-11-27) | No visible content change; dropped from the en-GB / en-CA sitemaps (still 200) | `date_modified` |
 | All 82 product pages | en-US, en-GB, en-CA | New call to action "Technical question or custom setup? Ask an engineer" → `/contact-us/#get-in-touch` | The extractor ignores it (not product content) |
 | [Quote list](https://ranatec.com/cart/) (`/cart/`, `/en-gb/basket/`, `/en-ca/shopping-cart/`) | en-US, en-GB, en-CA | Now titled "Your quote list": the RFQ list moved here from `/request-quote/` | Page renamed "Quote list (RFQ)" in `pages.json`; it is now the quote page everywhere |

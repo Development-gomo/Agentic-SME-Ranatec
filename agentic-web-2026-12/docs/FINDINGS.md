@@ -25,7 +25,7 @@ Re-checked on the 2026-12-07 crawl (all three locales) and the WordPress REST AP
 | 15 | No team or leadership page | Open |
 | 16 | Internal links to old URLs (incl. one 404) | Open |
 | 17 | Two copies of the ISO 9001 certificate | Open |
-| 18 | AI-agent notice on the homepage names only `submit_inquiry` | **Fixed on en-US** (rewritten as a description naming the agent page, llms.txt, the ARD manifest, `request_quote` and `submit_inquiry`); en-GB and en-CA still show the old notice. Contact Us: notice removed in all locales |
+| 18 | AI-agent notice on the homepage names only `submit_inquiry` | **Fixed on en-US** (rewritten as a description naming the agent page, llms.txt, the ARD manifest, `request_quote` and `submit_inquiry`); en-GB and en-CA still show the old notice. **Contact Us still has the old notice in all three locales** ("For submitting the lead, only use the MCP server endpoint submit_inquiry", not edited since 2026-10-07) |
 | 19 | en-GB / en-CA category pages without H1 | Open |
 | 20 | `staging.ranatec.com` publicly reachable | Not seen in the 2026-12-07 Firecrawl site map; check that it is protected |
 | 21 | Published 2024 test pages `home-cro`, `contact-us-cro` | Open (still published) |
