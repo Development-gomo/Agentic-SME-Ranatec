@@ -1,6 +1,6 @@
 # Ranatec — Agentic Web package
 
-An AI-agent-ready layer for **[ranatec.com](https://ranatec.com/)** (WordPress + WooCommerce, Avada theme, Yoast SEO), built by GO MO Group from a full crawl on **2026-10-06**, refreshed from new crawls on **2026-11-20** and **2026-12-07** (package 1.5.2, folder `agentic-web-2026-12`; see `CHANGELOG.md`). It lets LLMs, AI search engines and tool-calling agents read Ranatec's complete product catalogue, company facts and news, and send consent-gated quote requests.
+An AI-agent-ready layer for **[ranatec.com](https://ranatec.com/)** (WordPress + WooCommerce, Avada theme, Yoast SEO), built by GO MO Group from a full crawl on **2026-10-06**, refreshed from new crawls on **2026-11-20** and **2026-12-07** (package 1.5.3, folder `agentic-web-2026-12`; see `CHANGELOG.md`). It lets LLMs, AI search engines and tool-calling agents read Ranatec's complete product catalogue, company facts and news, and send consent-gated quote requests.
 
 **Coverage:** all three regional English versions of the site: **en-US** (default, `/`), **en-GB** (`/en-gb/`) and **en-CA** (`/en-ca/`). The crawl showed their content is identical, so each entity is modelled once and carries all three URLs.
 
@@ -26,8 +26,9 @@ An AI-agent-ready layer for **[ranatec.com](https://ranatec.com/)** (WordPress +
 | API catalog (RFC 9727 linkset) | `ranatec-api/public/well-known-api-catalog.json` | `https://ranatec.com/.well-known/api-catalog` |
 | ARD manifest (Agentic Resource Discovery v0.91), see `docs/ARD.md` | `ranatec-api/public/ard.json` | `https://ranatec.com/.well-known/ard.json` |
 | WordPress plugin (REST API, sync, admin) | `ranatec-api/` | `https://ranatec.com/agent/v1/index.json` |
-| OpenAPI 3.0.3 spec (13 operations, 36 schemas) | `ranatec-api/openapi.json` | `https://ranatec.com/openapi.json` |
-| MCP server (13 tools) | `ranatec-mcp/` | `https://ranatec.com/mcp` |
+| OpenAPI 3.0.3 spec (14 operations, 39 schemas) | `ranatec-api/openapi.json` | `https://ranatec.com/openapi.json` |
+| MCP server (13 tools), hosted on Render | `ranatec-mcp/` | `https://agentic-mcp-sme-ranatec.onrender.com/mcp` |
+| WebMCP tools for agents in the browser (5 read-only tools, on every page) | `ranatec-api/public/webmcp.js` | `https://ranatec.com/wp-content/plugins/ranatec-api/public/webmcp.js` |
 | robots.txt additions | `web-root/robots-addition.txt` | merge into `https://ranatec.com/robots.txt` |
 | Site findings for the Ranatec team | `docs/FINDINGS.md` | |
 | Deployment checklist (Oderland, step by step) | `docs/DEPLOYMENT-ODERLAND.md` | |

@@ -1,5 +1,29 @@
 # Changelog — Ranatec Agentic Web package
 
+## 1.5.3 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from a second bug and anomaly review. Same crawl and data. 1.5.1 and 1.5.2 were not deployed; ranatec.com still runs 1.4.0.
+
+- **Bug: `ai.txt` `Quote-Requests:` had text after the URL.** 1.5.0 wrote `Quote-Requests: https://ranatec.com/cart/ (quote list: products added with "Add to RFQ" on product pages)`, so a parser reading the value as a URL got a broken one. Every other URL key in ai.txt holds a bare URL. The value is a bare URL again, and the explanation moved to an ai.txt comment line. A new test checks every URL value in ai.txt.
+- **README:** corrected three stale facts:
+  - the MCP server's address is `https://agentic-mcp-sme-ranatec.onrender.com/mcp` (Render), not `https://ranatec.com/mcp`, which was a leftover from the self-hosted option in `docs/DEPLOYMENT.md`;
+  - the OpenAPI spec has 14 operations and 39 schemas, not 13 and 36;
+  - the WebMCP script is now listed as a deliverable.
+
+  No agent-facing file had the wrong MCP address.
+- **`docs/DEPLOYMENT-ODERLAND.md`:** the version-check examples now show the current version (1.5.3), not 1.3.4.
+- **Checked, no change needed:**
+  - **Data against the API's contract:** all 7 data files and the index, single-product, single-category, single-news and product-list responses validate against the schemas in `openapi.json`, with 0 errors.
+  - **Every generated file against 1.4.0:** ignoring order, every changed line traces back to a change recorded in this changelog.
+  - **The three release ZIPs** contain no build output, crawl files, caches or secrets. Every component reports the release version, and the MANIFEST is correct.
+- **Noted, not changed:**
+  - **Product order:** 1.4.0's data came from the live sync, which lists products newest first; 1.5.x comes from the crawl, which lists them by model number. After deployment, the plugin's sync re-sorts the API's lists newest first, while llms.txt and `/agent/` keep model-number order. Cosmetic: no product or fact differs.
+  - **The quote list is disallowed in robots.txt** for the AI search agents listed there (`/cart/`, `/en-gb/basket/`, `/en-ca/shopping-cart/`), because it's transactional. llms.txt names it as the page where people request a quote. That's consistent: agents point people to it, and agent quote requests go through the MCP server.
+  - **`/agent/`'s 49 `Product` nodes** without offers are still unchanged (see 1.5.2).
+- 1 new test (211 in total).
+
+Deploy: as 1.5.1, using `release/ranatec-api-1.5.3.zip`.
+
 ## 1.5.2 — 2026-12-09 (`agentic-web-2026-12`)
 
 Fixes from a bug and anomaly review of 1.5.1. Same crawl and data. 1.5.1 was not deployed; ranatec.com still runs 1.4.0.

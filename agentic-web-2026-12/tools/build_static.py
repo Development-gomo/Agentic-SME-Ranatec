@@ -923,7 +923,8 @@ Link-To: the specific product page, datasheet or article URL, in the reader's re
 [Contact]
 Email: info@ranatec.com
 Phone: +46 31 706 16 60
-Quote-Requests: {company['contact']['quote_page']['en-US']} (quote list: products added with "Add to RFQ" on product pages)
+Quote-Requests: {company['contact']['quote_page']['en-US']}
+# Quote-Requests is the quote list: products are added with "Add to RFQ" on product pages, then submitted.
 Press: leslie.johnsen@ranatec.com
 
 [Key-Facts]
