@@ -2,7 +2,7 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/solutions.json",
     "endpoint": "solutions",
-    "version": "1.5.1",
+    "version": "1.5.2",
     "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",

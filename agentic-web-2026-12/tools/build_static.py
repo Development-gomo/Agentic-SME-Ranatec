@@ -671,6 +671,12 @@ SECTIONS = [('metadata', 'Metadata'), ('llm-discovery', 'LLM discovery'), ('agen
             ('locales', 'Languages and regional versions'), ('page-index', 'Page index')]
 
 # ====================================================================== llms.txt
+def key_page(pg):
+    """Pages listed for agents: everything except transactional pages, but the quote list (the cart page, which
+    replaced /request-quote/ in December 2026) is how people request a quote, so it is listed too."""
+    return not pg.get('transactional') or pg['id'] == 'cart'
+
+
 def resources_section(a):
     """'## Machine-readable resources' — the same list in llms.txt and llms-full.txt."""
     a('## Machine-readable resources')
@@ -749,7 +755,7 @@ def build_llms():
     a('')
     a('## Key pages')
     for pg in pages:
-        if not pg.get('transactional'):
+        if key_page(pg):
             a(f'- [{pg["title"]}]({pg["urls"]["en-US"]}): {pg["purpose"]}')
     a('- [Careers](https://career.ranatec.com/): open positions (Swedish)')
     a('')
@@ -772,7 +778,7 @@ def build_llms():
         a(f'### Pages')
         a(f'- [Home ({code})]({base})')
         for pg in pages:
-            if pg['id'] != 'home' and not pg.get('transactional'):
+            if pg['id'] != 'home' and key_page(pg):
                 a(f'- [{pg["title"]} ({code})]({pg["urls"][code]})')
         a(f'### Product categories')
         for c in categories:

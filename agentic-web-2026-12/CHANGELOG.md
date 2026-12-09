@@ -1,5 +1,22 @@
 # Changelog — Ranatec Agentic Web package
 
+## 1.5.2 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from a bug and anomaly review of 1.5.1. Same crawl and data. 1.5.1 was not deployed; ranatec.com still runs 1.4.0.
+
+- **Bug: the quote list was missing from llms.txt.** 1.4.0 listed "Request a Quote" under "Key pages" and in the en-GB / en-CA page lists. When `/request-quote/` was replaced by the quote list on the cart pages in 1.5.0, the entry disappeared, because llms.txt leaves out transactional pages and the cart is one. The quote list is now listed again in all three locales: [Quote list (RFQ)](https://ranatec.com/cart/), [/en-gb/basket/](https://ranatec.com/en-gb/basket/) and [/en-ca/shopping-cart/](https://ranatec.com/en-ca/shopping-cart/). Checkout and My Account stay out. Its description in `pages.json` no longer repeats the page name.
+- **Doc:** `docs/FINDINGS.md` #22 suggested linking "Get a quote" to `/request-quote/`, which no longer exists; it now suggests the quote list.
+- **Checked, no change needed:**
+  - **Data:** no duplicate ids; every category, solution, news and configurator reference points to an existing product; dates are in a consistent format. There's no "Ask an engineer" text and no imperative agent text in the data. The only catalogue products without specifications are the two "Customized" products and RI 4171 (`docs/FINDINGS.md` #7).
+  - **The plugin's sync** writes the same `how_to_buy` text as the build.
+  - **`/agent/`:** 0 HTML5 parse errors, valid JSON-LD, all 22 `hasPart` sections and all internal anchors exist.
+  - **Other files:** llms.txt has 285 links, all absolute Markdown links. ai.txt is well-formed. Every `web-root/` copy matches the plugin's file. The MCP server and the plugin have no references to `/request-quote/` left.
+- **Reported, not changed:** the `/agent/` page's own JSON-LD has 49 `Product` nodes without `offers`, `review` or `aggregateRating`, which is what Google rejects on product pages. `/agent/` is open to indexing, so Google may report the same error for that one page. It's unchanged here, because `/agent/` was out of scope for 1.5.1.
+
+- 2 new tests: the quote list in llms.txt in all three locales, and no links to `/request-quote/` (210 in total).
+
+Deploy: as 1.5.1, using `release/ranatec-api-1.5.2.zip`.
+
 ## 1.5.1 — 2026-12-07 (`agentic-web-2026-12`)
 
 Removes the schema.org **Product** JSON-LD from product pages, at Ranatec's request. Same crawl and data as 1.5.0.

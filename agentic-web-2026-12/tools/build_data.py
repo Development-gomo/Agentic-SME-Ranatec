@@ -327,7 +327,7 @@ PAGE_PURPOSE = {'home': 'Homepage — product domains (filtering, shielding, swi
                 'rf-shielded-enclosure': 'Solution page — RF shielded enclosures, customised shield boxes, FAQ',
                 'latest-news': 'News archive', 'shop': 'Full product listing (RFQ shop, no public prices)',
                 'cookies-policy': 'Cookie policy',
-                'cart': 'Quote list (RFQ): products added with “Add to RFQ” on product pages, submitted through the quote checkout (transactional — not for indexing). Replaced /request-quote/ in December 2026.', 'checkout': 'Checkout (transactional)', 'my-account': 'Customer account (login)'}
+                'cart': 'Products added with “Add to RFQ” on product pages, submitted through the quote checkout; replaced /request-quote/ in December 2026 (transactional, not for search indexing)', 'checkout': 'Checkout (transactional)', 'my-account': 'Customer account (login)'}
 LOCAL_SLUG = {'cart': {'en-GB': 'basket', 'en-CA': 'shopping-cart'}}
 pages = []
 for x in sorted(page_docs, key=lambda x: list(PAGE_PURPOSE).index(x['slug']) if x['slug'] in PAGE_PURPOSE else 99):

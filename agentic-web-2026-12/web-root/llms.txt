@@ -149,6 +149,7 @@ curl -X POST https://agentic-mcp-sme-ranatec.onrender.com/mcp -H 'Content-Type: 
 - [Latest News & Updates on RF Equipments by Ranatec](https://ranatec.com/latest-news/): News archive
 - [Shop](https://ranatec.com/shop/): Full product listing (RFQ shop, no public prices)
 - [Cookies Policy](https://ranatec.com/cookies-policy/): Cookie policy
+- [Quote list (RFQ)](https://ranatec.com/cart/): Products added with “Add to RFQ” on product pages, submitted through the quote checkout; replaced /request-quote/ in December 2026 (transactional, not for search indexing)
 - [Careers](https://career.ranatec.com/): open positions (Swedish)
 
 ## Machine-readable resources
@@ -232,6 +233,7 @@ curl -X POST https://agentic-mcp-sme-ranatec.onrender.com/mcp -H 'Content-Type: 
 - [Latest News & Updates on RF Equipments by Ranatec (en-GB)](https://ranatec.com/en-gb/latest-news/)
 - [Shop (en-GB)](https://ranatec.com/en-gb/shop/)
 - [Cookies Policy (en-GB)](https://ranatec.com/en-gb/cookies-policy/)
+- [Quote list (RFQ) (en-GB)](https://ranatec.com/en-gb/basket/)
 ### Product categories
 - [Tunable Band Reject Filters (en-GB)](https://ranatec.com/en-gb/product-category/tunable-band-reject-filter/)
 - [Tunable Band Pass Filters (en-GB)](https://ranatec.com/en-gb/product-category/tunable-band-pass-filter/)
@@ -301,6 +303,7 @@ Product pages are also available under /en-gb/product/{slug}/ and canonicalise t
 - [Latest News & Updates on RF Equipments by Ranatec (en-CA)](https://ranatec.com/en-ca/latest-news/)
 - [Shop (en-CA)](https://ranatec.com/en-ca/shop/)
 - [Cookies Policy (en-CA)](https://ranatec.com/en-ca/cookies-policy/)
+- [Quote list (RFQ) (en-CA)](https://ranatec.com/en-ca/shopping-cart/)
 ### Product categories
 - [Tunable Band Reject Filters (en-CA)](https://ranatec.com/en-ca/product-category/tunable-band-reject-filter/)
 - [Tunable Band Pass Filters (en-CA)](https://ranatec.com/en-ca/product-category/tunable-band-pass-filter/)
