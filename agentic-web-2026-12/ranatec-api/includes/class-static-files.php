@@ -9,7 +9,10 @@
  *   Cache-Control public, max-age=3600, Access-Control-Allow-Origin * and nosniff — the same headers PHP sends.
  * - Safety: after writing, every URL is fetched over HTTP. A file whose content or headers don't come back exactly
  *   right is deleted again, so that URL keeps being served by PHP: the result is fast, or unchanged, never wrong.
- * - Deactivating the plugin or switching this off removes the files and the rules.
+ * - Ownership: the plugin only ever writes, replaces or deletes files it wrote itself (it records a checksum of
+ *   what it wrote). A file that was already there — uploaded by hand, or written by another plugin — or one the
+ *   site owner changed since, is left untouched and reported on the Tools page.
+ * - Deactivating the plugin or switching this off removes the files it owns and the rules.
  *
  * Switch: Tools → Ranatec Agent API → "Serve the agent files as static files" (option ranatec_api_static_enabled).
  */
@@ -21,6 +24,8 @@ class Ranatec_Agent_Static_Files
 {
     const OPTION_ENABLED = 'ranatec_api_static_enabled';
     const OPTION_STATUS = 'ranatec_api_static_status';
+    /** [web-root path => md5 of the bytes this plugin wrote there]: the only files it may replace or delete. */
+    const OPTION_OWNED = 'ranatec_api_static_owned';
     const MARKER = 'Ranatec Agent API';
 
     /** web-root path => [plugin endpoint, Content-Type] */
@@ -102,17 +107,27 @@ class Ranatec_Agent_Static_Files
                 $status['rules_error'][] = basename(dirname($file)) . '/' . basename($file) . ' is not writable';
             }
         }
+        $owned = self::owned();
         foreach (self::FILES as $rel => $def) {
+            $path = self::root() . $rel;
+            if (file_exists($path) && !self::owns($rel, $owned)) {
+                // Never overwrite (or later delete) a file this plugin did not write, or one changed since.
+                $status['files'][$rel] = ['state' => 'site', 'reason' => 'a file the plugin did not write is already there (uploaded by hand or by another plugin); it was left untouched, and the web server serves it instead of the plugin'];
+                continue;
+            }
             $body = Ranatec_Agent_API::render_static($def[0]);
-            if ($body === null || !self::write_atomic(self::root() . $rel, $body)) {
+            if ($body === null || !self::write_atomic($path, $body)) {
                 $status['files'][$rel] = ['state' => 'php', 'reason' => 'could not write the file (permissions?)'];
                 continue;
             }
+            $owned[$rel] = md5($body);
             $status['files'][$rel] = self::verify($rel, $body, $def[1]);
             if ($status['files'][$rel]['state'] !== 'static') {
-                @unlink(self::root() . $rel);   // wrong headers or content: let PHP serve this URL again
+                @unlink($path);   // ours, and not served correctly: let PHP serve this URL (with the current content)
+                unset($owned[$rel]);
             }
         }
+        update_option(self::OPTION_OWNED, $owned, false);
         $status['state'] = 'done';
         return self::store($status);
     }
@@ -145,17 +160,16 @@ class Ranatec_Agent_Static_Files
         return $problems ? ['state' => 'php', 'reason' => implode(', ', $problems)] : ['state' => 'static'];
     }
 
-    /** Removes the files this plugin wrote and its .htaccess blocks (deactivation, switch off). */
+    /** Removes the files this plugin wrote (and nothing else) and its .htaccess blocks (deactivation, switch off). */
     public static function remove()
     {
+        $owned = self::owned();
         foreach (array_keys(self::FILES) as $rel) {
-            $path = self::root() . $rel;
-            $def = self::FILES[$rel];
-            // Only files that are a copy of this plugin's output (never someone else's file with the same name).
-            if (is_file($path) && self::is_ours($path, $def[0])) {
-                @unlink($path);
+            if (is_file(self::root() . $rel) && self::owns($rel, $owned)) {
+                @unlink(self::root() . $rel);
             }
         }
+        update_option(self::OPTION_OWNED, [], false);
         if (self::load_misc()) {
             foreach (array_keys(self::rules()) as $file) {
                 if (is_file($file)) {
@@ -165,12 +179,33 @@ class Ranatec_Agent_Static_Files
         }
     }
 
-    private static function is_ours($path, $endpoint)
+    /**
+     * The files this plugin wrote. Sites upgrading from 1.4.0–1.5.3 (which did not record ownership) adopt only the
+     * files their last run verified as the plugin's own, as they are on disk now.
+     */
+    public static function owned()
     {
-        $status = get_option(self::OPTION_STATUS, []);
-        $known = isset($status['files']) ? array_keys($status['files']) : [];
-        $body = Ranatec_Agent_API::render_static($endpoint);
-        return in_array(substr($path, strlen(self::root())), $known, true) || ($body !== null && md5_file($path) === md5($body));
+        $o = get_option(self::OPTION_OWNED, null);
+        if (is_array($o)) {
+            return $o;
+        }
+        $o = [];
+        $st = self::status();
+        foreach (isset($st['files']) ? $st['files'] : [] as $rel => $f) {
+            if (isset(self::FILES[$rel]) && ($f['state'] ?? '') === 'static' && is_file(self::root() . $rel)) {
+                $o[$rel] = md5_file(self::root() . $rel);
+            }
+        }
+        update_option(self::OPTION_OWNED, $o, false);
+        return $o;
+    }
+
+    /** A file is the plugin's own only if it wrote it and nobody has changed it since. */
+    public static function owns($rel, $owned = null)
+    {
+        $owned = $owned === null ? self::owned() : $owned;
+        $path = self::root() . $rel;
+        return isset($owned[$rel]) && is_file($path) && md5_file($path) === $owned[$rel];
     }
 
     private static function store(array $status)

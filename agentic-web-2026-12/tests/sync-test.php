@@ -148,17 +148,36 @@ $ok('lock: it leaves the newer run\'s lock in place', str_ends_with((string) ($G
 $ok('lock: no temporary file left behind by the stopped run', !glob($plugin . '/data/*.tmp'));
 unset($GLOBALS['during_wc_get_products'], $GLOBALS['wp_options'][LOCK]);
 
-// ---------------------------------------------------------------- plugin upgrade: sync at once, so release data never lingers
+// ---------------------------------------------------------------- plugin upgrade: sync until one has completed
+function wp_next_scheduled($hook, $args = []) { foreach ($GLOBALS['scheduled'] ?? [] as $e) { if ($e === [$hook, $args]) return time(); } return false; }
+$retry = sys_get_temp_dir() . '/rl-ranatec_api_upgrade_sync_try';
+$fresh = function () use ($retry) { @unlink($retry); };   // the 15-minute retry window has passed
+$fresh();
+unset($GLOBALS['wp_options']['ranatec_api_synced_version']);
 $GLOBALS['wp_options']['ranatec_api_rewrite_version'] = '0.0.1';
 $GLOBALS['is_admin'] = false; $GLOBALS['scheduled'] = [];
 Ranatec_Agent_API::maybe_flush_rewrites();
-$ok('upgrade seen on a front-end request → sync handed to WP-Cron at once', $GLOBALS['scheduled'] === [['ranatec_api_daily_sync', ['upgrade']]], json_encode($GLOBALS['scheduled']));
-$GLOBALS['wp_options']['ranatec_api_rewrite_version'] = '0.0.1';
-$GLOBALS['is_admin'] = true; $GLOBALS['scheduled'] = []; unset($GLOBALS['wp_options']['ranatec_api_last_sync']);
-$GLOBALS['products'] = [$product(9, 'sync-test-after-upgrade', '')];
-Ranatec_Agent_API::maybe_flush_rewrites();
-$ok('upgrade seen on an admin request → synced right away', in_array('sync-test-after-upgrade', array_column($read('products')['products'], 'id'), true) && ($GLOBALS['wp_options']['ranatec_api_last_sync']['trigger'] ?? '') === 'upgrade');
+$ok('upgrade seen on a front-end request → sync handed to WP-Cron at once', $GLOBALS['scheduled'] === [['ranatec_api_daily_sync', ['upgrade']]] && $GLOBALS['wp_options']['ranatec_api_rewrite_version'] === RANATEC_API_VERSION, json_encode($GLOBALS['scheduled']));
+// WP-Cron never runs that event (or scheduling failed): the next requests within 15 minutes don't pile up attempts…
 $GLOBALS['scheduled'] = [];
 Ranatec_Agent_API::maybe_flush_rewrites();
-$ok('…and only once per version', $GLOBALS['scheduled'] === [] && $GLOBALS['wp_options']['ranatec_api_rewrite_version'] === RANATEC_API_VERSION);
+$ok('cron event lost: no new attempt within the retry window', $GLOBALS['scheduled'] === []);
+// …but once the window has passed, it is tried again: the version alone no longer counts as "synced"
+$fresh();
+Ranatec_Agent_API::maybe_flush_rewrites();
+$ok('cron event lost: retried after the window (sync still not done)', $GLOBALS['scheduled'] === [['ranatec_api_daily_sync', ['upgrade']]], json_encode($GLOBALS['scheduled']));
+// An admin request syncs right away; a sync that fails is retried too
+$fresh(); $GLOBALS['is_admin'] = true; $GLOBALS['scheduled'] = [];
+$GLOBALS['products'] = []; $GLOBALS['protected_posts'] = [];   // nothing published at all → the sync reports errors
+Ranatec_Agent_API::maybe_flush_rewrites();
+$ok('a failed sync does not count as done', !isset($GLOBALS['wp_options']['ranatec_api_synced_version']) && !empty($GLOBALS['wp_options']['ranatec_api_last_sync']['errors']));
+$fresh(); unset($GLOBALS['wp_options']['ranatec_api_last_sync']);
+$GLOBALS['products'] = [$product(9, 'sync-test-after-upgrade', '')]; $GLOBALS['protected_posts'] = [101];
+Ranatec_Agent_API::maybe_flush_rewrites();
+$ok('…it is retried, and the admin request syncs right away', in_array('sync-test-after-upgrade', array_column($read('products')['products'], 'id'), true) && ($GLOBALS['wp_options']['ranatec_api_last_sync']['trigger'] ?? '') === 'upgrade');
+$ok('a completed sync records the version', ($GLOBALS['wp_options']['ranatec_api_synced_version'] ?? '') === RANATEC_API_VERSION);
+$fresh(); $GLOBALS['scheduled'] = []; unset($GLOBALS['wp_options']['ranatec_api_last_sync']); $GLOBALS['is_admin'] = false;
+Ranatec_Agent_API::maybe_flush_rewrites();
+$ok('…and then no further after-upgrade syncs', $GLOBALS['scheduled'] === [] && !isset($GLOBALS['wp_options']['ranatec_api_last_sync']));
+$fresh();
 

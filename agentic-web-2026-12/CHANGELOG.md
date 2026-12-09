@@ -1,5 +1,42 @@
 # Changelog — Ranatec Agentic Web package
 
+## 1.5.4 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from Codex's review of 1.5.3. Every point was checked first and all of them held up. Same crawl and data. 1.5.1–1.5.3 were not deployed; ranatec.com still runs 1.4.0.
+
+- **High — fast agent files could overwrite, then delete, a file the site owns.**
+  - **What happened:** `publish()` wrote over any existing `public_html/llms.txt` (or ai.txt, llms-full.txt, the catalogs), then deleted it when its URL check failed. Reproduced: a site-owned `llms.txt` was gone after an HTTP 503 check. Deactivation had the same flaw: it treated any file named in the last status as the plugin's own.
+  - **Fix:** the plugin now records each file it writes, with a checksum of the bytes. It only replaces or deletes files it wrote and that nobody has changed since. A file that was already there, or one the owner edited, is left untouched and shown on Tools → Ranatec Agent API as "left untouched". Sites coming from 1.4.0–1.5.3 adopt only the files their last run verified as the plugin's own.
+  - **Tests:** 15 cases, including Codex's (an existing `llms.txt` plus a 503), an owner editing a plugin file, deactivation and the upgrade path. They fail on 1.5.3.
+- **Medium — a failed after-upgrade sync was not retried.**
+  - **What happened:** the plugin saved the new version, then synced, or scheduled a sync, once. If that run was skipped (lock), failed, or its WP-Cron event never ran, nothing retried until the daily sync, up to 24 hours later. Meanwhile the API served the release data, which can still hold withdrawn items.
+  - **Fix:** the sync now records the version it completed without errors, and the upgrade check retries every 15 minutes until that happens. The rewrite flush still runs once per version.
+  - **Tests:** a lost WP-Cron event, a failed sync, and a successful one.
+- **Medium — withdrawing a featured article broke the rebuild.** `build_static.py` read the customer-result articles, the milestones' source articles and the RI 268 launch quote by fixed id, and crashed with a `KeyError` when one was withdrawn, or when there was no news at all. Reproduced for a customer result, the management announcement and empty news. Withdrawn articles are now skipped. Milestones whose source was withdrawn are left out entirely, so no claim is stated without its source. A new test runs the full workflow (`pull_live_data.py`, then `build_static.py`) against a stand-in site with withdrawn articles and with no news; the output names no withdrawn article.
+- **WebMCP tools now behave like the MCP server.**
+  - **Search:** the browser tool sent the whole query to the API as one substring, so its own example "26.5 GHz switch" found no products. It now scores each word like the MCP server's `search`, with catalogue listings first, and finds RF2037, RF2038 and the other switches.
+  - **Product lookup:** "RI 4170" was turned into the slug `ri-4170`, which is the duplicate listing's own id, with no specifications. Lookup now follows the MCP server: exact id, then the model number's catalogue listing, then any listing. "RI 4170" returns the catalogue product with its specifications, and a duplicate listing comes with a note naming its catalogue item.
+  - **Tests:** 2 new browser checks.
+- **Rollout gap:** the short deploy notes of 1.5.1–1.5.3 left out the hand-uploaded ARD manifest and the Render MCP version. The full rollout is below.
+- 24 new tests (235 in total).
+
+### Rollout from 1.4.0 (do all of it together)
+1. **WordPress:** Plugins → Add New → Upload Plugin → `release/ranatec-api-1.5.4.zip` → **Replace current with uploaded** (not the file editor). The plugin flushes its URL rules, syncs, retrying until a sync completes, and writes its fast agent files by itself.
+2. **ARD manifest:** replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json`. The web server serves the uploaded copy instead of the plugin's, so it must match.
+3. **MCP server (Render):** the code is unchanged since 1.4.0; update `package.json` and `package-lock.json` (version `1.5.4`) in `Development-gomo/agentic-mcp-sme-ranatec`. Render deploys automatically. Set `NODE_ENV=production` if it isn't set.
+4. **Cache:** LiteSpeed Cache → Toolbox → **Purge All**.
+5. **Check that every version agrees:**
+   ```bash
+   curl -s https://ranatec.com/agent/v1/index.json | grep -m1 '"version"'          # 1.5.4
+   curl -s https://ranatec.com/.well-known/ard.json | grep -o '"version": *"[^"]*"' # 1.5.4 (3×)
+   curl -s https://agentic-mcp-sme-ranatec.onrender.com/mcp/health                   # "version":"1.5.4"
+   ```
+6. **Tools → Ranatec Agent API:**
+   - **Sync** report: no errors.
+   - **Fast agent files:** each file is *static file ✓*, *served by the plugin* (its URL check failed; correct but slower) or *left untouched* (a file the plugin didn't write is in the way).
+   - No warning about outdated hand-uploaded files.
+7. **Google Rich Results Test:** a root, an `/en-gb/` and an `/en-ca/` product page. There's no Product any more, so no "Either offers, review or aggregateRating" error.
+
 ## 1.5.3 — 2026-12-09 (`agentic-web-2026-12`)
 
 Fixes from a second bug and anomaly review. Same crawl and data. 1.5.1 and 1.5.2 were not deployed; ranatec.com still runs 1.4.0.

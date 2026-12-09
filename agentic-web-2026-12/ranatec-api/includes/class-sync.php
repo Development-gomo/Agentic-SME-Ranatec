@@ -18,6 +18,8 @@ final class Ranatec_Agent_Sync
 {
     const HOOK = 'ranatec_api_daily_sync';
     const OPTION_REPORT = 'ranatec_api_last_sync';
+    /** The plugin version whose data a sync last brought fully up to date (completed, no errors). */
+    const OPTION_SYNCED_VERSION = 'ranatec_api_synced_version';
     const OPTION_RECIPIENT = 'ranatec_api_contact_recipient';
     const OPTION_MCP_KEY = 'ranatec_api_mcp_key';
     const OPTION_LOCK = 'ranatec_api_sync_lock';
@@ -217,6 +219,9 @@ final class Ranatec_Agent_Sync
             $report['errors'][] = 'products: ' . $e->getMessage();
         }
         update_option(self::OPTION_REPORT, $report, false);
+        if (!$report['errors']) {
+            update_option(self::OPTION_SYNCED_VERSION, RANATEC_API_VERSION, false);   // stops the after-upgrade retries
+        }
         return $report;
     }
 
@@ -579,7 +584,7 @@ final class Ranatec_Agent_Sync
         if (!empty($st['files'])) {
             echo '<table class="widefat striped" style="max-width:720px"><tbody>';
             foreach ($st['files'] as $rel => $f) {
-                echo '<tr><td><a href="' . esc_url(home_url('/' . $rel)) . '" target="_blank" rel="noopener"><code>/' . esc_html($rel) . '</code></a></td><td>' . ($f['state'] === 'static' ? '<span style="color:#008a20">static file ✓</span>' : 'served by the plugin — ' . esc_html($f['reason'] ?? '')) . '</td></tr>';
+                echo '<tr><td><a href="' . esc_url(home_url('/' . $rel)) . '" target="_blank" rel="noopener"><code>/' . esc_html($rel) . '</code></a></td><td>' . ($f['state'] === 'static' ? '<span style="color:#008a20">static file ✓</span>' : ($f['state'] === 'site' ? '<strong>left untouched</strong> — ' : 'served by the plugin — ') . esc_html($f['reason'] ?? '')) . '</td></tr>';
             }
             echo '</tbody></table><p>Last written: ' . esc_html($st['time'] ?? '') . (!empty($st['rules_error']) ? ' · <strong>' . esc_html(implode('; ', $st['rules_error'])) . '</strong>' : '') . '</p>';
         } elseif (($st['state'] ?? '') === 'off') {

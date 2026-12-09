@@ -8,7 +8,7 @@ PHP_PORT=${PHP_PORT:-8095}; MCP_PORT=${MCP_PORT:-3095}
 TMP=$(mktemp -d); pass=0; fail=0
 ok()  { echo "PASS $*"; pass=$((pass+1)); }
 bad() { echo "FAIL $*"; fail=$((fail+1)); }
-cleanup() { [[ -n "${PHP_PID:-}" ]] && kill "$PHP_PID" 2>/dev/null || true; [[ -n "${MCP_PID:-}" ]] && kill "$MCP_PID" 2>/dev/null || true; [[ -n "${GUARD_PID:-}" ]] && kill "$GUARD_PID" 2>/dev/null || true; [[ -n "${PL_PID:-}" ]] && kill "$PL_PID" 2>/dev/null || true; rm -rf "$TMP"; rm -f "$(php -r 'echo sys_get_temp_dir();')"/rl-ranatec_api_rl_* "$(php -r 'echo sys_get_temp_dir();')"/ranatec-mail.txt; }
+cleanup() { [[ -n "${PHP_PID:-}" ]] && kill "$PHP_PID" 2>/dev/null || true; [[ -n "${MCP_PID:-}" ]] && kill "$MCP_PID" 2>/dev/null || true; [[ -n "${GUARD_PID:-}" ]] && kill "$GUARD_PID" 2>/dev/null || true; [[ -n "${PL_PID:-}" ]] && kill "$PL_PID" 2>/dev/null || true; [[ -n "${FW_PID:-}" ]] && kill "$FW_PID" 2>/dev/null || true; rm -rf "$TMP"; rm -f "$(php -r 'echo sys_get_temp_dir();')"/rl-ranatec_api_rl_* "$(php -r 'echo sys_get_temp_dir();')"/ranatec-mail.txt; }
 trap cleanup EXIT
 # Match a pattern against ALL of stdin. A plain "cmd | grep -q" lets grep exit at the first match; under pipefail the
 # writer then dies of SIGPIPE and the check fails at random.
@@ -119,7 +119,7 @@ page=$(WP_OPTION_ranatec_api_ard_enabled=0 php tests/wp-stub-harness.php agent-p
 # Daily sync against WooCommerce's real WC_DateTime (UTC dates, protected content excluded, lock released, no temp files)
 ST=$(mktemp -d); cp -r ranatec-api "$ST/"; sync_out=$(php tests/sync-test.php "$ST/ranatec-api" </dev/null 2>&1)
 while IFS= read -r line; do case $line in PASS\ *) ok "sync: ${line#PASS }";; FAIL\ *) bad "sync: ${line#FAIL }";; *) bad "sync test output: $line";; esac; done <<<"$sync_out"
-[[ $(grep -c '^PASS' <<<"$sync_out") -eq 34 ]] || bad "sync test: expected 34 checks"
+[[ $(grep -c '^PASS' <<<"$sync_out") -eq 38 ]] || bad "sync test: expected 38 checks"
 rm -rf "$ST"
 # --- content withdrawal: rebuilding the package uses the site's live data, never stale package data
 # A stand-in site publishes the package data minus one product (withdrawn: referenced by a solution and news) and one post.
@@ -154,6 +154,28 @@ before=$(md5sum "$PL/pkg/ranatec-api/data/products.json")
 rc=0; out=$(python3 "$PL/pkg/tools/pull_live_data.py" --base "http://127.0.0.1:$PL_PORT/nothing-here" 2>&1) || rc=$?
 [[ $rc -eq 2 && $(md5sum "$PL/pkg/ranatec-api/data/products.json") == "$before" ]] && ok "pull_live_data: unreachable/invalid site → error, nothing written" || bad "pull_live_data failure handling (rc=$rc)"
 kill $PL_PID 2>/dev/null || true; wait $PL_PID 2>/dev/null || true; rm -rf "$PL"
+# Full workflow with withdrawn news: pull the live data from a stand-in site, then rebuild every static file.
+for case in withdrawn empty; do
+  FW=$(mktemp -d); mkdir -p "$FW/pkg"; tar --exclude=./ranatec-mcp/node_modules --exclude=./release -cf - . | tar -xf - -C "$FW/pkg"
+  mkdir -p "$FW/site/agent/v1"
+  python3 - "$FW" "$case" <<'PY'
+import json, sys
+fw, case = sys.argv[1], sys.argv[2]
+d = lambda n: json.load(open(f'{fw}/pkg/ranatec-api/data/{n}.json', encoding='utf-8'))
+gone = ['ranatec-delivers-5g-test-system-to-faang-client', 'new-management-at-ranatec', 'ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter']
+n = d('news'); n['news'] = [] if case == 'empty' else [x for x in n['news'] if x['id'] not in gone]; n['meta']['count'] = len(n['news'])
+for name, obj in [('products', d('products')), ('news', n), ('categories', d('categories'))]:
+    json.dump(obj, open(f'{fw}/site/agent/v1/{name}.json', 'w'))
+PY
+  FW_PORT=$((MCP_PORT + 3)); ( cd "$FW/site" && exec python3 -m http.server "$FW_PORT" --bind 127.0.0.1 >/dev/null 2>&1 ) & FW_PID=$!
+  for i in $(seq 1 40); do curl -s -o /dev/null "http://127.0.0.1:$FW_PORT/agent/v1/news.json" && break; sleep 0.1; done
+  rc=0; out=$( cd "$FW/pkg" && python3 tools/pull_live_data.py --base "http://127.0.0.1:$FW_PORT/agent/v1" && python3 tools/build_static.py 2>&1 ) || rc=$?
+  kill $FW_PID 2>/dev/null || true; wait $FW_PID 2>/dev/null || true
+  leaked=$( { grep -lE 'ranatec-delivers-5g-test-system-to-faang-client|new-management-at-ranatec|ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter' "$FW/pkg/ranatec-api/public/"* 2>/dev/null || true; } | wc -l)
+  if [[ $case == empty ]]; then leaked=$( { sed -n '/^## News and articles$/,/^## /p' "$FW/pkg/ranatec-api/public/llms.txt" | grep '^- \[' || true; } | wc -l); fi
+  [[ $rc -eq 0 && $leaked -eq 0 ]] && ok "pull + rebuild with $case news: builds, names no withdrawn article" || bad "pull + rebuild with $case news (rc=$rc, files naming a withdrawn article: $leaked): $(tail -3 <<<"$out")"
+  rm -rf "$FW"
+done
 # Rebuild with an empty catalogue while a solution and news still reference products: no crash, nothing withdrawn named
 EB=$(mktemp -d); tar --exclude=./ranatec-mcp/node_modules --exclude=./release -cf - . | tar -xf - -C "$EB"
 python3 - "$EB" <<'PY'
@@ -190,7 +212,7 @@ ready=0; for i in $(seq 1 80); do curl -s -o /dev/null "http://127.0.0.1:$PHP_PO
 wm_rc=0; wm_out=$(node tests/webmcp-test.cjs "http://127.0.0.1:$PHP_PORT" ranatec-api/public/webmcp.js 2>&1) || wm_rc=$?
 if [[ $wm_rc -eq 3 ]]; then echo "SKIP WebMCP browser test: $wm_out"; else
   while IFS= read -r line; do case $line in PASS\ *) ok "WebMCP: ${line#PASS }";; FAIL\ *) bad "WebMCP: ${line#FAIL }";; esac; done <<<"$wm_out"
-  [[ $(grep -c '^PASS' <<<"$wm_out") -eq 9 ]] || bad "WebMCP browser test: expected 9 checks ($wm_out)"
+  [[ $(grep -c '^PASS' <<<"$wm_out") -eq 11 ]] || bad "WebMCP browser test: expected 11 checks ($wm_out)"
 fi
 for p in .well-known/ard.json agent/ agent/v1/index.json agent/v1/products.json agent/v1/products/ri-268.json agent/v1/categories/butler-matrices.json agent/v1/news.json agent/v1/faq.json openapi.json llms.txt llms-full.txt ai.txt api-catalog.json .well-known/api-catalog; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PHP_PORT/$p"); [[ $code == 200 ]] && ok "GET /$p" || bad "GET /$p ($code)"
@@ -235,6 +257,10 @@ sch=$(php tests/schema-test.php tests/fixtures/homepage-sample.html </dev/null 2
 while IFS= read -r line; do case $line in PASS\ *) ok "schema/alt: ${line#PASS }";; FAIL\ *) bad "schema/alt: ${line#FAIL }";; *) [[ -n $line ]] && bad "schema test output: $line";; esac; done <<<"$sch"
 rules=$(php -r 'require "tests/wp-stubs.php"; require "ranatec-api/ranatec-api.php"; foreach (Ranatec_Agent_Static_Files::rules() as $f => $l) echo basename(dirname($f)), "/", basename($f), ":", implode("|", $l), "\n";' </dev/null)
 has 'ForceType "text/plain; charset=utf-8"' <<<"$rules" && has 'ForceType "application/linkset+json; charset=utf-8"' <<<"$rules" && has 'Header set Access-Control-Allow-Origin "\*"' <<<"$rules" && has 'Header set Cache-Control "public, max-age=3600"' <<<"$rules" && ok "static-file .htaccess rules carry the same headers as the plugin" || bad "static rules: $rules"
+
+ST2=$(mktemp -d); sf_out=$(php tests/static-files-test.php "$ST2" </dev/null 2>&1); rm -rf "$ST2"
+while IFS= read -r line; do case $line in PASS\ *) ok "static files: ${line#PASS }";; FAIL\ *) bad "static files: ${line#FAIL }";; *) [[ -n $line ]] && bad "static files test output: $line";; esac; done <<<"$sf_out"
+[[ $(grep -c '^PASS' <<<"$sf_out") -eq 15 ]] || bad "static files test: expected 15 checks"
 
 echo "== WebMCP"
 node --check ranatec-api/public/webmcp.js && ok "webmcp.js is valid JavaScript" || bad "webmcp.js syntax"

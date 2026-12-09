@@ -148,6 +148,10 @@ CUSTOMER_RESULTS = ['ranatec-delivers-5g-test-system-to-faang-client', 'ranatec-
                     'ranatec-selected-by-qamcom-to-build-advanced-signal-processing-hardware-for-major-skao-initiative-worlds-largest-radio-telescopes',
                     'ranatec-sees-boom-in-5g-equipment-orders-from-asia-in-1st-half-of-2020']
 N = {n['id']: n for n in news}
+# Articles named here can be withdrawn on the site (unpublished, password-protected, deleted): the sync and
+# tools/pull_live_data.py then drop them from news.json. Everything below only uses those that are still there.
+SKAO_RESULT = 'ranatec-selected-by-qamcom-to-build-advanced-signal-processing-hardware-for-major-skao-initiative-worlds-largest-radio-telescopes'
+CUSTOMER_RESULTS = [c for c in CUSTOMER_RESULTS if c in N]
 events = [n for n in news if n['type'] == 'event']
 people = company['named_contacts']
 
@@ -493,8 +497,10 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     for d, t, nid in [('1991', 'Ranatec founded (per Ranatec careers site).', None), ('2018-09-03', 'Qamcom Technology AB acquires Ranatec Instrument AB; Dag Jungenfelt appointed CEO.', 'new-management-at-ranatec'),
                       ('2019-10-01', 'Magnus Kilian appointed CEO of Ranatec AB.', 'magnus-kilian-appointed-new-ceo-of-ranatec-ab'), ('2021-03-11', 'New brand profile and visual identity (“We create progress”).', 'ranatec-introduces-dynamic-new-brand-profile'),
                       ('2022-12-08', 'Launch of first-of-a-kind RI 268 tunable band reject filter 600–8000 MHz.', 'ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter'),
-                      ('2023-09-19', 'Selected by Qamcom to build signal-processing hardware for the SKAO radio-telescope initiative.', CUSTOMER_RESULTS[2]),
+                      ('2023-09-19', 'Selected by Qamcom to build signal-processing hardware for the SKAO radio-telescope initiative.', SKAO_RESULT),
                       ('2026-05-20', 'Launch of 8- and 12-channel attenuator boxes (RF2036, RF2035).', '8-12-channel-attenuator-boxes-designed-for-advanced-rf-test-performance')]:
+        if nid and nid not in N:
+            continue   # its source article was withdrawn: leave the milestone out rather than state it unsourced
         a(f'<li><time datetime="{d}">{d}</time> — {e(t)}' + (f' {link(N[nid]["url"], "source")}' if nid else '') + '</li>')
     a('</ul></section>')
 
@@ -631,7 +637,7 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     # 19 testimonials
     a('<section id="testimonials"><h2>Testimonials and quotes</h2><p class="dim">ranatec.com publishes no customer testimonials. Company statements:</p>')
     a('<blockquote><p>“At Ranatec we focus on innovation that makes our clients and their products better. Responsiveness is our core and in collaboration with our partners and clients we turn ideas into reality.”</p><footer>— Ranatec, homepage</footer></blockquote>')
-    q = next((b for b in N['ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter']['body'] if 'Magnus Kilian' in b), None)
+    q = next((b for b in N.get('ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter', {}).get('body', []) if 'Magnus Kilian' in b), None)
     if q:
         a(f'<blockquote><p>{e(q)}</p><footer>— {link(N["ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter"]["url"], "RI 268 launch, 2022-12-08")}</footer></blockquote>')
     a('</section>')
@@ -1156,25 +1162,60 @@ def build_webmcp():
     });
   }
   function result(data) { return { content: [{ type: 'text', text: JSON.stringify(data) }] }; }
-  function productKey(id) { return encodeURIComponent(String(id).trim().toLowerCase().replace(/\\s+/g, '-')); }
+  // Same catalogue logic as the Ranatec MCP server (ranatec-mcp/src/index.ts): word-by-word search scoring and
+  // product lookup (exact id, then the catalogue listing of a model number, then any listing, then a name match).
+  var cache = {};
+  function all(name) {
+    if (!cache[name]) cache[name] = get('/' + name + '.json').then(function (r) { return r[name] || []; }, function (e) { delete cache[name]; throw e; });
+    return cache[name];
+  }
+  function modelKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function findProduct(list, ref) {
+    ref = String(ref || '').trim(); var k = modelKey(ref), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === ref) return list[i];
+    for (i = 0; i < list.length; i++) if (list[i].listing === 'catalogue' && modelKey(list[i].model_number) === k) return list[i];
+    for (i = 0; i < list.length; i++) if (modelKey(list[i].model_number) === k) return list[i];
+    for (i = 0; i < list.length; i++) if (k.length >= 4 && list[i].listing === 'catalogue' && modelKey(list[i].name).indexOf(k) >= 0) return list[i];
+    return null;
+  }
+  function product(ref) {
+    return all('products').then(function (list) {
+      var p = findProduct(list, ref);
+      if (!p) throw new Error('No product matches "' + ref + '". Use search_ranatec or list_products to find product ids.');
+      return p;
+    });
+  }
+  function summary(p) { return { id: p.id, name: p.name, model_number: p.model_number, summary: p.summary, categories: p.categories, listing: p.listing, url: p.url }; }
   var run = {
     search_ranatec: function (a) {
-      var q = encodeURIComponent(String(a.query || '').trim()), n = Math.min(20, Math.max(1, parseInt(a.limit, 10) || 8));
-      var words = String(a.query || '').toLowerCase().split(/\\s+/).filter(Boolean);
-      // The API matches anywhere in a product's data; list products whose name or model number matches first.
-      function score(p) {
-        var head = ((p.name || '') + ' ' + (p.model_number || '')).toLowerCase(), all = head + ' ' + (p.summary || '').toLowerCase();
-        return words.every(function (w) { return head.indexOf(w) >= 0; }) ? 3 : words.every(function (w) { return all.indexOf(w) >= 0; }) ? 2 : 1;
+      var n = Math.min(20, Math.max(1, parseInt(a.limit, 10) || 8));
+      var terms = String(a.query || '').toLowerCase().split(/\\s+/).filter(Boolean);
+      function score(text, title) {
+        return terms.reduce(function (s, t) { return s + (text.indexOf(t) >= 0 ? 1 : 0) + (title.indexOf(t) >= 0 ? 2 : 0); }, 0);
       }
-      return Promise.all([get('/products.json?fields=summary&q=' + q), get('/news.json?q=' + q + '&limit=' + n)]).then(function (r) {
-        var ps = (r[0].products || []).map(function (p, i) { return { p: p, s: score(p), i: i }; });
-        ps.sort(function (x, y) { return y.s - x.s || x.i - y.i; });
-        return { query: a.query, products: ps.slice(0, n).map(function (x) { return x.p; }), articles: (r[1].news || []).map(function (x) {
-          return { id: x.id, title: x.title, type: x.type, date_published: x.date_published, summary: x.summary, url: x.url };
-        }) };
+      function rank(xs, f) {
+        return xs.map(function (x, i) { return { x: x, s: f(x), i: i }; })
+          .filter(function (r) { return r.s >= terms.length; })
+          .sort(function (x, y) { return y.s - x.s || x.i - y.i; })
+          .slice(0, n).map(function (r) { return r.x; });
+      }
+      return Promise.all([all('products'), all('news')]).then(function (r) {
+        return {
+          query: a.query,
+          products: rank(r[0], function (p) {
+            return score(JSON.stringify(p).toLowerCase(), ((p.name || '') + ' ' + (p.model_number || '') + ' ' + (p.summary || '')).toLowerCase()) + (p.listing === 'catalogue' ? 0.5 : 0);
+          }).map(summary),
+          articles: rank(r[1], function (x) { return score(JSON.stringify(x).toLowerCase(), (x.title || '').toLowerCase()); }).map(function (x) {
+            return { id: x.id, title: x.title, type: x.type, date_published: x.date_published, summary: x.summary, url: x.url };
+          })
+        };
       });
     },
-    get_product: function (a) { return get('/products/' + productKey(a.id) + '.json').then(function (r) { return r.item || r; }); },
+    get_product: function (a) {
+      return product(a.id).then(function (p) {
+        return p.primary_listing ? Object.assign({ note: 'This is an additional shop listing; the catalogue item is "' + p.primary_listing + '".' }, p) : p;
+      });
+    },
     list_products: function (a) {
       var qs = ['fields=summary'];
       if (a.category) qs.push('category=' + encodeURIComponent(a.category));
@@ -1184,7 +1225,7 @@ def build_webmcp():
     compare_products: function (a) {
       var ids = (a.ids || []).slice(0, 5);
       if (ids.length < 2) return Promise.reject(new Error('Give 2 to 5 product ids or model numbers.'));
-      return Promise.all(ids.map(function (id) { return get('/products/' + productKey(id) + '.json').then(function (r) { return r.item || r; }); })).then(function (ps) {
+      return Promise.all(ids.map(product)).then(function (ps) {
         var rows = {}, order = [];
         ps.forEach(function (p, i) {
           (p.specifications || []).forEach(function (s) {

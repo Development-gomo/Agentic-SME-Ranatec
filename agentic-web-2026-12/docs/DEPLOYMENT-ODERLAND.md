@@ -100,7 +100,7 @@ Expect about 30–45 minutes. Do it in a quiet hour, and keep the **Before you s
     - optional `RANATEC_MCP_KEY` (the same value as **MCP server key** in WordPress → Tools → Ranatec Agent API)
     - optional `MCP_ALLOWED_ORIGINS`: browser origins allowed to call `/mcp`; the default is `https://ranatec.com,https://www.ranatec.com`. MCP clients and server-side agents send no `Origin` header and are not affected.
 17. **Recreating the service (only if it was deleted).** Use **New → Blueprint** with `render.yaml` from this package. It names the service `agentic-mcp-sme-ranatec`, which gives the advertised address `https://agentic-mcp-sme-ranatec.onrender.com`; that address is what the plugin, agent page, llms.txt, ai.txt, OpenAPI, ARD and API catalogs advertise. Read the comment at the top of `render.yaml` first: `rootDir` is relative to the repository root. **Don't** apply the older `render.yaml` at the root of `Development-gomo/Agentic-SME-Ranatec`: it builds the previous package's server. Keep the **Starter** plan; the free plan sleeps when idle, so the first agent call after a quiet period is slow. Build command `npm ci --include=dev && npm run build` (plain `npm run build` fails because the dependencies aren't installed), start command `npm start`, health check `/live`.
-18. **Check the version.** `https://agentic-mcp-sme-ranatec.onrender.com/mcp/health` must show the package version (e.g. `"version":"1.5.3"`), `"status":"ok"` and `"upstream":"ok"`; Part A must be live for the last one. `/mcp/tools` should list 13 tools, including `request_quote` and `submit_inquiry`. Opening `/mcp` in a browser returns **405**, which is correct: MCP clients use POST.
+18. **Check the version.** `https://agentic-mcp-sme-ranatec.onrender.com/mcp/health` must show the package version (e.g. `"version":"1.5.4"`), `"status":"ok"` and `"upstream":"ok"`; Part A must be live for the last one. `/mcp/tools` should list 13 tools, including `request_quote` and `submit_inquiry`. Opening `/mcp` in a browser returns **405**, which is correct: MCP clients use POST.
 19. **Read-only test against production** from your machine, using the unzipped package. It reads data and sends both submission tools as **dry runs**: nothing is stored, ordered or emailed.
     ```bash
     cd ranatec-mcp && npm ci && MCP_URL=https://agentic-mcp-sme-ranatec.onrender.com/mcp npm test
@@ -162,10 +162,10 @@ A notification email also goes to info@ranatec.com; you can switch it off.
 
 ## Part D: after go-live
 
-23. **Check that everything reports the intended version** (replace 1.5.3 with the version you deployed):
+23. **Check that everything reports the intended version** (replace 1.5.4 with the version you deployed):
     ```bash
     for u in .well-known/ard.json agent/v1/index.json; do curl -s "https://ranatec.com/$u?nocache=$RANDOM" | grep -o '"version": *"[^"]*"' | head -1; done
-    curl -s https://agentic-mcp-sme-ranatec.onrender.com/mcp/health        # "version":"1.5.3"
+    curl -s https://agentic-mcp-sme-ranatec.onrender.com/mcp/health        # "version":"1.5.4"
     ```
     The plugin version is also on **Plugins** in WordPress. If `ard.json` shows an older version, a hand-uploaded copy in `public_html/.well-known/` is overriding the plugin: replace or delete it.
 24. **Check ARD (the Lighthouse "ARD manifest is valid" audit).** Run these from any computer with Python 3, in the

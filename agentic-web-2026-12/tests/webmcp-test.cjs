@@ -30,6 +30,8 @@ const [base, script] = process.argv.slice(2);
       compare: await ex('compare_products', { ids: ['RF2037', 'RF2038', 'switch-box-rf2022b'] }),
       company: await ex('get_company_info', {}),
       missing: await ex('get_product', { id: 'no-such-product' }),
+      phrase: await ex('search_ranatec', { query: '26.5 GHz switch', limit: 5 }),
+      dup: await ex('get_product', { id: 'RI 4170' }),
     };
   });
   await b.close();
@@ -44,5 +46,7 @@ const [base, script] = process.argv.slice(2);
   check('compare_products returns one row per parameter', r.compare.products?.length === 3 && r.compare.specifications?.length > 3);
   check('get_company_info', r.company.legal_name === 'Ranatec AB');
   check('an unknown product returns the API\'s explanation, not a crash', /no-such-product/.test(r.missing.error || ''));
+  check('search matches words, not one phrase ("26.5 GHz switch" finds RF2037)', (r.phrase.products || []).some((p) => p.id === 'switch-box-rf2037'), (r.phrase.products || []).map((p) => p.id).join(', '));
+  check('a model number resolves to its catalogue listing (RI 4170, with specifications)', r.dup.id === 'feedthrough-filter-ri-4170' && r.dup.specifications?.length > 0, r.dup.id);
   check('no page errors', errors.length === 0, errors.join(' | '));
 })().catch((e) => { console.log('FAIL webmcp browser test: ' + e); process.exit(1); });

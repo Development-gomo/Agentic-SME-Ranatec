@@ -3,7 +3,7 @@
  * Plugin Name:       Ranatec Agent API
  * Plugin URI:        https://ranatec.com/agent/
  * Description:       Agentic Web package for ranatec.com — serves the machine-readable agent page (/agent/), clean JSON endpoints (/agent/v1/*.json), the OpenAPI spec (/openapi.json), llms.txt, ai.txt, the API catalog and the ARD manifest (/.well-known/ard.json), plus agent-safe product-quote and contact endpoints.
- * Version:           1.5.3
+ * Version:           1.5.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            GO MO Group for Ranatec AB
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('RANATEC_API_VERSION', '1.5.3');
+define('RANATEC_API_VERSION', '1.5.4');
 define('RANATEC_API_DIR', plugin_dir_path(__FILE__));
 define('RANATEC_API_DATA', RANATEC_API_DIR . 'data/');
 define('RANATEC_API_PUBLIC', RANATEC_API_DIR . 'public/');
@@ -102,18 +102,32 @@ final class Ranatec_Agent_API
         if (get_option('ranatec_api_rewrite_version') !== RANATEC_API_VERSION) {
             flush_rewrite_rules(false);
             update_option('ranatec_api_rewrite_version', RANATEC_API_VERSION, true);
-            // The upload replaced data/ with the release copies, which may still hold posts or products withdrawn
-            // since the release was built (password-protected, unpublished, deleted). Sync now instead of waiting
-            // for the daily run. A second request racing this one is skipped by the sync lock.
-            // Admin requests (the usual first request after "Replace current") sync right away; any other request
-            // hands it to WP-Cron at once, the same context as the daily run, instead of delaying a visitor's page.
-            if (class_exists('Ranatec_Agent_Sync')) {
-                if (is_admin() && !wp_doing_ajax()) {
-                    Ranatec_Agent_Sync::run('upgrade');
-                } else {
-                    wp_schedule_single_event(time(), Ranatec_Agent_Sync::HOOK, ['upgrade']);
-                }
-            }
+        }
+        self::maybe_sync_after_upgrade();
+    }
+
+    /**
+     * The upload replaced data/ with the release copies, which may still hold posts or products withdrawn since the
+     * release was built (password-protected, unpublished, deleted). Sync until a sync of THIS version has completed
+     * (Ranatec_Agent_Sync records it), not just once: a run skipped by the lock, one that failed, or a WP-Cron event
+     * that never ran is retried, at most every RETRY seconds. Admin requests (the usual first request after "Replace
+     * current") sync right away; any other request hands it to WP-Cron, the same context as the daily run.
+     */
+    const UPGRADE_SYNC_RETRY = 900;
+
+    public static function maybe_sync_after_upgrade()
+    {
+        if (!class_exists('Ranatec_Agent_Sync') || get_option(Ranatec_Agent_Sync::OPTION_SYNCED_VERSION) === RANATEC_API_VERSION) {
+            return;
+        }
+        if (get_transient('ranatec_api_upgrade_sync_try')) {
+            return;   // tried less than RETRY seconds ago
+        }
+        set_transient('ranatec_api_upgrade_sync_try', time(), self::UPGRADE_SYNC_RETRY);
+        if (is_admin() && !wp_doing_ajax()) {
+            Ranatec_Agent_Sync::run('upgrade');
+        } elseif (!wp_next_scheduled(Ranatec_Agent_Sync::HOOK, ['upgrade'])) {
+            wp_schedule_single_event(time(), Ranatec_Agent_Sync::HOOK, ['upgrade']);
         }
     }
 
