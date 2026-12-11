@@ -24,7 +24,8 @@ const API_BASE = (process.env.RANATEC_API_BASE ?? "https://ranatec.com/agent/v1"
 const MCP_KEY = process.env.RANATEC_MCP_KEY ?? "";
 const PUBLIC_MCP_URL = process.env.PUBLIC_MCP_URL ?? "https://agentic-mcp-sme-ranatec.onrender.com/mcp";
 const PORT = parseInt(process.env.PORT ?? "3000", 10);
-const API_TIMEOUT = parseInt(process.env.API_TIMEOUT_MS ?? "10000", 10);
+// ranatec.com answers uncached /agent/v1 requests in 1–14 s (measured Dec 2026), so allow 20 s.
+const API_TIMEOUT = parseInt(process.env.API_TIMEOUT_MS ?? "20000", 10);
 const CACHE_TTL = parseInt(process.env.CACHE_TTL_MS ?? "300000", 10);
 const RATE_LIMIT = parseInt(process.env.RATE_LIMIT_PER_MIN ?? "100", 10);
 // Browser origins allowed to call the MCP endpoint (MCP Streamable HTTP: servers MUST validate Origin, against DNS
@@ -66,7 +67,14 @@ async function api<T>(path: string): Promise<T> {
   const url = `${API_BASE}/${path}`;
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < CACHE_TTL) return hit.data as T;
-  const res = await fetchWithTimeout(url);
+  let res: globalThis.Response;
+  try {
+    res = await fetchWithTimeout(url);
+  } catch (err) {
+    // Timeout or network error: answer from the last good copy rather than fail the tool call.
+    if (hit) return hit.data as T;
+    throw err;
+  }
   const body = await res.text();
   let data: unknown;
   try {
@@ -362,7 +370,7 @@ const toolList = () => ({ server: NAME, version: VERSION, endpoint: "/mcp", tran
 app.get(["/health", "/mcp/health"], async (_req, res) => {
   let upstream = "unknown";
   try {
-    const r = await fetchWithTimeout(`${API_BASE}/index.json`, {}, 5000);
+    const r = await fetchWithTimeout(`${API_BASE}/index.json`);
     upstream = r.ok ? "ok" : `http_${r.status}`;
   } catch {
     upstream = "unreachable";

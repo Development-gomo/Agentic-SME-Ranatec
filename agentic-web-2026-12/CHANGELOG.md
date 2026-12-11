@@ -20,6 +20,14 @@ Fixes from Codex's review of 1.5.3. Every point was checked first and all of the
 - **Rollout gap:** the short deploy notes of 1.5.1–1.5.3 left out the hand-uploaded ARD manifest and the Render MCP version. The full rollout is below.
 - 24 new tests (235 in total).
 
+### MCP server patch (2026-12-11, version stays 1.5.4)
+Found while checking the live rollout. `/mcp/health` reported 503 `"upstream":"unreachable"` for about a minute, though ranatec.com was up. Uncached `/agent/v1/*.json` requests take 1–14 s on the Oderland server (measured: `index.json` 1.9–13.6 s, `company.json` 12 s). The health check gave up after 5 s, and tool calls after 10 s.
+- The health check now waits as long as the tools do.
+- The default `API_TIMEOUT_MS` is now 20 000 (was 10 000).
+- If ranatec.com times out or can't be reached, a tool answers from its last good copy of the data instead of failing.
+- Only `ranatec-mcp/src/index.ts` and `.env.example` changed. The WordPress plugin and `ard.json` are unchanged, so nothing needs re-uploading to WordPress.
+- **Render:** deploys automatically from `main`. If `API_TIMEOUT_MS` is set under Environment, raise it to `20000` or delete it.
+
 ### Rollout from 1.4.0 (do all of it together)
 1. **WordPress:** Plugins → Add New → Upload Plugin → `release/ranatec-api-1.5.4.zip` → **Replace current with uploaded** (not the file editor). The plugin flushes its URL rules, syncs, retrying until a sync completes, and writes its fast agent files by itself.
 2. **ARD manifest:** replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json`. The web server serves the uploaded copy instead of the plugin's, so it must match.
