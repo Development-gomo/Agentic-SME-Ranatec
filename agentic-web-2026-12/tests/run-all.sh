@@ -119,7 +119,7 @@ page=$(WP_OPTION_ranatec_api_ard_enabled=0 php tests/wp-stub-harness.php agent-p
 # Daily sync against WooCommerce's real WC_DateTime (UTC dates, protected content excluded, lock released, no temp files)
 ST=$(mktemp -d); cp -r ranatec-api "$ST/"; sync_out=$(php tests/sync-test.php "$ST/ranatec-api" </dev/null 2>&1)
 while IFS= read -r line; do case $line in PASS\ *) ok "sync: ${line#PASS }";; FAIL\ *) bad "sync: ${line#FAIL }";; *) bad "sync test output: $line";; esac; done <<<"$sync_out"
-[[ $(grep -c '^PASS' <<<"$sync_out") -eq 38 ]] || bad "sync test: expected 38 checks"
+[[ $(grep -c '^PASS' <<<"$sync_out") -eq 39 ]] || bad "sync test: expected 39 checks"
 rm -rf "$ST"
 # --- content withdrawal: rebuilding the package uses the site's live data, never stale package data
 # A stand-in site publishes the package data minus one product (withdrawn: referenced by a solution and news) and one post.
@@ -258,6 +258,20 @@ while IFS= read -r line; do case $line in PASS\ *) ok "schema/alt: ${line#PASS }
 rules=$(php -r 'require "tests/wp-stubs.php"; require "ranatec-api/ranatec-api.php"; foreach (Ranatec_Agent_Static_Files::rules() as $f => $l) echo basename(dirname($f)), "/", basename($f), ":", implode("|", $l), "\n";' </dev/null)
 has 'ForceType "text/plain; charset=utf-8"' <<<"$rules" && has 'ForceType "application/linkset+json; charset=utf-8"' <<<"$rules" && has 'Header set Access-Control-Allow-Origin "\*"' <<<"$rules" && has 'Header set Cache-Control "public, max-age=3600"' <<<"$rules" && ok "static-file .htaccess rules carry the same headers as the plugin" || bad "static rules: $rules"
 
+echo "== LiteSpeed cache for read-only agent responses"
+for c in "index||GET" "products||GET" "products|switch-box-rf2037|GET" "news||HEAD" "company||GET"; do
+  IFS='|' read -r e i m <<<"$c"; out=$(TEST_ACTIONS=1 php tests/wp-stub-harness.php "$e" "$i" "$m" </dev/null 2>&1)
+  { has 'STATUS 200' <<<"$out" && has 'litespeed_control_force_cacheable' <<<"$out" && has 'litespeed_control_set_ttl(86400)' <<<"$out" && has 'litespeed_tag_add(ranatec_api)' <<<"$out"; } \
+    && ok "edge cache: $m $e${i:+/$i} is cacheable, tagged ranatec_api" || bad "edge cache: $m $e${i:+/$i}"
+done
+for c in "products|no-such-product|GET|404" "nope||GET|404" "products||POST|405" "products||OPTIONS|204"; do
+  IFS='|' read -r e i m st <<<"$c"; out=$(TEST_ACTIONS=1 php tests/wp-stub-harness.php "$e" "$i" "$m" </dev/null 2>&1)
+  { has "STATUS $st" <<<"$out" && ! has 'litespeed_' <<<"$out"; } && ok "edge cache: $m $e${i:+/$i} ($st) is never cached" || bad "edge cache: $m $e${i:+/$i} ($st) cached"
+done
+for e in quote contact; do
+  cleanup_rl; out=$(echo "$BODY" | TEST_ACTIONS=1 php tests/wp-stub-harness.php "$e" '' POST 2>&1)
+  ! has 'litespeed_' <<<"$out" && ok "edge cache: POST $e.json (a submission) is never cached" || bad "edge cache: POST $e.json cached"
+done
 ST2=$(mktemp -d); sf_out=$(php tests/static-files-test.php "$ST2" </dev/null 2>&1); rm -rf "$ST2"
 while IFS= read -r line; do case $line in PASS\ *) ok "static files: ${line#PASS }";; FAIL\ *) bad "static files: ${line#FAIL }";; *) [[ -n $line ]] && bad "static files test output: $line";; esac; done <<<"$sf_out"
 [[ $(grep -c '^PASS' <<<"$sf_out") -eq 15 ]] || bad "static files test: expected 15 checks"

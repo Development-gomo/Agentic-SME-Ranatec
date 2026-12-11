@@ -3,7 +3,7 @@
  * Plugin Name:       Ranatec Agent API
  * Plugin URI:        https://ranatec.com/agent/
  * Description:       Agentic Web package for ranatec.com — serves the machine-readable agent page (/agent/), clean JSON endpoints (/agent/v1/*.json), the OpenAPI spec (/openapi.json), llms.txt, ai.txt, the API catalog and the ARD manifest (/.well-known/ard.json), plus agent-safe product-quote and contact endpoints.
- * Version:           1.5.4
+ * Version:           1.5.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            GO MO Group for Ranatec AB
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('RANATEC_API_VERSION', '1.5.4');
+define('RANATEC_API_VERSION', '1.5.5');
 define('RANATEC_API_DIR', plugin_dir_path(__FILE__));
 define('RANATEC_API_DATA', RANATEC_API_DIR . 'data/');
 define('RANATEC_API_PUBLIC', RANATEC_API_DIR . 'public/');
@@ -578,6 +578,32 @@ final class Ranatec_Agent_API
         header('Link: <' . RANATEC_API_SITE . '/openapi.json>; rel="service-desc", <' . RANATEC_API_SITE . '/agent/>; rel="service-doc"');
     }
 
+    /** LiteSpeed Cache tag on every cached agent response; purged after each sync and settings change. */
+    const CACHE_TAG = 'ranatec_api';
+
+    /**
+     * Lets LiteSpeed's page cache keep a read-only agent response. Uncached, each one boots WordPress (WooCommerce,
+     * WPML, Avada): 2–14 s on the Oderland server in Dec 2026, which made MCP calls and health checks time out.
+     * The data only changes when the plugin syncs, and every sync purges the tag, so the TTL is only a safety net.
+     * Requires the LiteSpeed Cache plugin (its documented API hooks). Without it, nothing changes.
+     */
+    public static function edge_cache()
+    {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+        if (($method !== 'GET' && $method !== 'HEAD') || !apply_filters('ranatec_api_edge_cache', true)) {
+            return;
+        }
+        do_action('litespeed_control_force_cacheable', 'Ranatec Agent API');
+        do_action('litespeed_control_set_ttl', (int) apply_filters('ranatec_api_edge_cache_ttl', 86400));
+        do_action('litespeed_tag_add', self::CACHE_TAG);
+    }
+
+    /** Drops the cached agent responses (LiteSpeed Cache), so the next request gets the current data. */
+    public static function purge_edge_cache()
+    {
+        do_action('litespeed_purge', self::CACHE_TAG);
+    }
+
     private static function serve_file($name)
     {
         $file = RANATEC_API_DATA . $name . '.json';
@@ -585,6 +611,7 @@ final class Ranatec_Agent_API
             self::respond(self::error('data_unavailable', "Data file {$name}.json is missing."), 503);
         }
         self::cache_headers($file);
+        self::edge_cache();
         status_header(200);
         readfile($file); // serve the exact file — no re-encoding
         exit;
@@ -607,6 +634,7 @@ final class Ranatec_Agent_API
         // text files carry the live product numbers.
         $path = $endpoint === 'openapi' ? RANATEC_API_DIR . 'openapi.json' : RANATEC_API_PUBLIC . $file;
         self::cache_headers($path, md5($body));
+        self::edge_cache();
         status_header(200);
         echo $body;
         exit;
@@ -631,6 +659,9 @@ final class Ranatec_Agent_API
             foreach ($extra_headers as $h) {
                 header($h);
             }
+        }
+        if ($status === 200) {
+            self::edge_cache();   // GET/HEAD only: lead submissions (POST) and errors are never cached
         }
         status_header($status);
         echo wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

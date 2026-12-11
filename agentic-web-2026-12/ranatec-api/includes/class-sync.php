@@ -219,6 +219,7 @@ final class Ranatec_Agent_Sync
             $report['errors'][] = 'products: ' . $e->getMessage();
         }
         update_option(self::OPTION_REPORT, $report, false);
+        Ranatec_Agent_API::purge_edge_cache();   // the API serves the synced data from the next request on
         if (!$report['errors']) {
             update_option(self::OPTION_SYNCED_VERSION, RANATEC_API_VERSION, false);   // stops the after-upgrade retries
         }
@@ -673,6 +674,7 @@ final class Ranatec_Agent_Sync
         self::guard('ranatec_api_flush');
         Ranatec_Agent_API::add_rewrite_rules();
         flush_rewrite_rules();
+        Ranatec_Agent_API::purge_edge_cache();
         wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode('Rewrite rules flushed.'), admin_url('tools.php?page=ranatec-agent-api')));
         exit;
     }
@@ -728,6 +730,7 @@ final class Ranatec_Agent_Sync
                 }
             }
         }
+        Ranatec_Agent_API::purge_edge_cache();   // switches change what the API, the /agent/ page and ARD serve
         wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode($msg), admin_url('tools.php?page=ranatec-agent-api')));
         exit;
     }

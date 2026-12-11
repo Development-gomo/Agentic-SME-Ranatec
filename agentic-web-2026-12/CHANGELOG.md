@@ -1,5 +1,28 @@
 # Changelog — Ranatec Agentic Web package
 
+## 1.5.5 — 2026-12-11 (`agentic-web-2026-12`)
+
+LiteSpeed now caches the agent API. Same crawl and data as 1.5.4.
+
+- **Problem:** every `/agent/v1/*.json` request boots WordPress (WooCommerce, WPML, Avada) because LiteSpeed's page cache didn't keep them. Measured from outside on 11 Dec 2026: `index.json` 1.9–13.6 s, `company.json` 12 s, `products.json` 6–7 s on repeat requests. Cached HTML pages: ~1.1–1.6 s. The MCP server's health check and tool calls time out on these delays (see the 1.5.4 MCP patch).
+- **Fix:**
+  - Successful GET/HEAD responses are marked cacheable for LiteSpeed Cache through its documented hooks (`litespeed_control_force_cacheable`, `litespeed_control_set_ttl`, `litespeed_tag_add`). This covers the API, `company.json`, `/agent/`, `openapi.json`, llms.txt and the other agent files when PHP serves them. They're cached for up to 24 h under the tag `ranatec_api`.
+  - **Every sync** (daily, "Sync now", after an upgrade), saving the Tools settings and "Flush rewrite rules" purge that tag, so agents get new data from the next request on.
+  - **Never cached:** lead submissions (`quote.json`, `contact.json`; POST), OPTIONS requests, errors (404/405/503) and 304 replies. No GET response depends on the visitor, cookies or headers, so one cached copy is right for everyone.
+  - Without the LiteSpeed Cache plugin, nothing changes.
+  - Filters: `ranatec_api_edge_cache` (`false` switches it off) and `ranatec_api_edge_cache_ttl` (seconds).
+- 12 new tests (247 in total).
+
+### Rollout from 1.5.4
+1. **WordPress:** Plugins → Add New → Upload Plugin → `release/ranatec-api-1.5.5.zip` → **Replace current with uploaded**.
+2. **ARD manifest:** replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json` (version 1.5.5).
+3. **MCP server:** set version `1.5.5` in `package.json` / `package-lock.json` of `Development-gomo/agentic-mcp-sme-ranatec`; Render deploys it.
+4. **Cache:** LiteSpeed Cache → Toolbox → **Purge All**.
+5. **Check:**
+   - The versions in `index.json`, `ard.json` and `/mcp/health` all read 1.5.5.
+   - Fetch `https://ranatec.com/agent/v1/products.json` twice: the second request should take about a second.
+   - Then Tools → Ranatec Agent API → **Sync now**, and fetch it again: the first request after the sync is slow again (cache purged), and the next one is fast.
+
 ## 1.5.4 — 2026-12-09 (`agentic-web-2026-12`)
 
 Fixes from Codex's review of 1.5.3. Every point was checked first and all of them held up. Same crawl and data. 1.5.1–1.5.3 were not deployed; ranatec.com still runs 1.4.0.

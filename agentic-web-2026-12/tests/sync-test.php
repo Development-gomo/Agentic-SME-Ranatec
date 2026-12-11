@@ -65,6 +65,9 @@ foreach (['timezone', 'offset'] as $mode) {
     $ok("sync writes real UTC from WooCommerce dates ($mode)", ($p['date_modified'] ?? '') === '2026-09-11T05:34:54+00:00' && ($p['date_published'] ?? '') === '2026-03-02T09:15:00+00:00', ($p['date_published'] ?? '-') . ' / ' . ($p['date_modified'] ?? '-'));
     $ok("sync leaves out password-protected products ($mode)", !in_array('sync-test-protected-product', array_column($data['products'], 'id'), true));
 }
+$GLOBALS['actions'] = [];
+Ranatec_Agent_Sync::run('test');
+$ok('a sync purges the cached agent responses (LiteSpeed Cache tag ranatec_api)', in_array('litespeed_purge(ranatec_api)', $GLOBALS['actions'] ?? [], true), implode(' ', $GLOBALS['actions'] ?? []));
 $ok('news sync asks WordPress for posts without a password', ($GLOBALS['get_posts_args']['has_password'] ?? null) === false);
 $ok('sync releases its lock when done', !array_key_exists(LOCK, $GLOBALS['wp_options']));
 $ok('no temporary files left in data/', !glob($plugin . '/data/*.tmp'));
