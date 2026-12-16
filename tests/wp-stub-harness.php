@@ -10,6 +10,6 @@ $_SERVER['REMOTE_ADDR'] = getenv('TEST_IP') ?: '203.0.113.7';
 if (getenv('HTTP_X_RANATEC_MCP_KEY') !== false) { $_SERVER['HTTP_X_RANATEC_MCP_KEY'] = getenv('HTTP_X_RANATEC_MCP_KEY'); }
 parse_str($argv[4] ?? '', $_GET);
 define('RANATEC_TEST_INPUT', stream_get_contents(STDIN));
-register_shutdown_function(function () { echo "\nSTATUS " . $GLOBALS['status'] . "\n"; });
+register_shutdown_function(function () { echo "\nSTATUS " . $GLOBALS["status"] . "\n"; if (getenv("TEST_ACTIONS")) echo "ACTIONS " . implode(" ", $GLOBALS["actions"] ?? []) . "\n"; });
 require __DIR__ . '/../ranatec-api/ranatec-api.php';
 Ranatec_Agent_API::route();

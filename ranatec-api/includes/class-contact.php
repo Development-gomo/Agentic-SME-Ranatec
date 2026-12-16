@@ -59,18 +59,18 @@ final class Ranatec_Agent_Contact
         $ctx = $body['agent_context'];
 
         // Product quotes never go through the contact form.
-        $type = isset($inq['type']) && $inq['type'] !== '' ? (string) $inq['type'] : 'general';
+        $type = !isset($inq['type']) || $inq['type'] === '' ? 'general' : (is_scalar($inq['type']) ? (string) $inq['type'] : 'invalid');
         if ($type === 'quote_request' || !empty($inq['products'])) {
             return [400, self::err('use_request_quote', 'This is the contact-form enquiry endpoint and does not take products. To request a quote for products, use the MCP tool request_quote (endpoint ' . RANATEC_API_BASE . '/quote.json), which creates a quote order exactly like Add to RFQ + checkout on ranatec.com and needs the checkout fields (name, email, phone, company, full address).')];
         }
 
         $name = self::text(isset($person['name']) ? $person['name'] : '', 120);
-        $email = sanitize_email(isset($person['email']) ? $person['email'] : '');
+        $email = sanitize_email(isset($person['email']) && is_scalar($person['email']) ? (string) $person['email'] : '');
         $phone = self::text(isset($person['phone']) ? $person['phone'] : '', 40);
         $title = self::text(isset($person['job_title']) ? $person['job_title'] : '', 120);
         $cname = self::text(isset($company['name']) ? $company['name'] : '', 160);
         $country = self::text(isset($company['country']) ? $company['country'] : '', 80);
-        $site = esc_url_raw(isset($company['website']) ? $company['website'] : '');
+        $site = esc_url_raw(isset($company['website']) && is_scalar($company['website']) ? (string) $company['website'] : '');
         $message = self::textarea(isset($inq['message']) ? $inq['message'] : '', 5000);
         $application = self::text(isset($inq['application']) ? $inq['application'] : '', 300);
         $timeline = self::text(isset($inq['timeline']) ? $inq['timeline'] : '', 120);
@@ -84,6 +84,7 @@ final class Ranatec_Agent_Contact
         if ($cname === '') $errors['company.name'] = 'required (contact form field "Company Name")';
         if (!in_array($type, self::TYPES, true)) $errors['inquiry.type'] = 'one of: ' . implode(', ', self::TYPES);
         if (Ranatec_Agent_API::str_len($message) < 10) $errors['inquiry.message'] = 'required (min 10 characters)';
+        if (isset($company['website']) && !is_scalar($company['website'])) $errors['company.website'] = 'must be a URL string';
         $errors += self::sample_data_errors($body, $email, $ctx);
         if ($errors) {
             return [400, self::err('validation_failed', 'One or more fields are invalid.', $errors)];
@@ -160,7 +161,7 @@ final class Ranatec_Agent_Contact
         $cust = [
             'first_name' => $get('first_name', 80),
             'last_name' => $get('last_name', 80),
-            'email' => sanitize_email(isset($c['email']) ? $c['email'] : ''),
+            'email' => sanitize_email(isset($c['email']) && is_scalar($c['email']) ? (string) $c['email'] : ''),
             'phone' => $get('phone', 40),
             'company' => $get('company', 160),
             'country' => '',
@@ -180,7 +181,7 @@ final class Ranatec_Agent_Contact
             if ($cust[$k] === '') $errors["customer.$k"] = "required (checkout field \"{$labels[$k]}\")";
         }
         if (!$cust['email'] || !is_email($cust['email'])) $errors['customer.email'] = 'valid email required (checkout field "Email address")';
-        $cc = self::country_code(isset($c['country']) ? (string) $c['country'] : '');
+        $cc = self::country_code(isset($c['country']) && is_scalar($c['country']) ? (string) $c['country'] : '');
         if ($cc === '') {
             $errors['customer.country'] = 'required: ISO 3166-1 alpha-2 country code (e.g. SE, DE, US, GB) of a country Ranatec sells to (checkout field "Country/Region")';
         } else {
@@ -276,6 +277,10 @@ final class Ranatec_Agent_Contact
         if ((isset($body['agent_context']['user_authorized_submission']) ? $body['agent_context']['user_authorized_submission'] : null) !== true) {
             return [null, [403, self::err('not_authorized', 'agent_context.user_authorized_submission must be true. Only submit after the user has explicitly confirmed that this request, including their contact details, may be sent to Ranatec.')]];
         }
+        // dry_run must be a real boolean: "true", 1 or "yes" must never turn a test into a real submission.
+        if (array_key_exists('dry_run', $body['agent_context']) && !is_bool($body['agent_context']['dry_run'])) {
+            return [null, [400, self::err('validation_failed', 'One or more fields are invalid.', ['agent_context.dry_run' => 'must be true or false (JSON boolean), not a string or number. Nothing was stored or sent.'])]];
+        }
         return [$body, null];
     }
 
@@ -333,7 +338,7 @@ final class Ranatec_Agent_Contact
             $known[$p['id']] = $p;
         }
         foreach ($req_products as $i => $rp) {
-            $pid = is_array($rp) && isset($rp['id']) ? sanitize_title($rp['id']) : '';
+            $pid = is_array($rp) && isset($rp['id']) && is_scalar($rp['id']) ? sanitize_title((string) $rp['id']) : '';
             $qty = is_array($rp) && isset($rp['quantity']) ? (int) $rp['quantity'] : 1;
             if (!isset($known[$pid])) {
                 $errors["{$path}[$i].id"] = "unknown product id '{$pid}' — use ids from https://ranatec.com/agent/v1/products.json";
@@ -356,7 +361,7 @@ final class Ranatec_Agent_Contact
                 } else {
                     $line['configuration'] = [];
                     foreach (array_slice($rp['configuration'], 0, 30) as $j => $opt) {
-                        $oid = is_array($opt) && isset($opt['id']) ? sanitize_title($opt['id']) : '';
+                        $oid = is_array($opt) && isset($opt['id']) && is_scalar($opt['id']) ? sanitize_title((string) $opt['id']) : '';
                         $oq = is_array($opt) && isset($opt['quantity']) ? (int) $opt['quantity'] : 1;
                         if (!isset($allowed[$oid])) {
                             $errors["{$path}[$i].configuration[$j].id"] = "'{$oid}' is not an option of {$known[$pid]['name']}; allowed: " . implode(', ', array_keys($allowed));

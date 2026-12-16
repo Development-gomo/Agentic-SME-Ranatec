@@ -238,8 +238,8 @@ npx lighthouse https://ranatec.com/ --only-audits=ard-schema --output=json --qui
         "product-catalog",
         "request-for-quote"
       ],
-      "version": "1.2.4",
-      "updatedAt": "2026-10-06T00:00:00Z",
+      "version": "1.5.5",
+      "updatedAt": "2026-12-07T00:00:00Z",
       "metadata": {
         "transport": "streamable-http",
         "endpoint": "https://agentic-mcp-sme-ranatec.onrender.com/mcp"
@@ -247,7 +247,7 @@ npx lighthouse https://ranatec.com/ --only-audits=ard-schema --output=json --qui
       "data": {
         "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
         "name": "com.ranatec/ranatec-mcp",
-        "version": "1.2.4",
+        "version": "1.5.5",
         "description": "Ranatec products, company, news and FAQ, plus consent-gated quote and enquiry tools.",
         "title": "Ranatec MCP server",
         "websiteUrl": "https://ranatec.com/agent/",
@@ -294,8 +294,8 @@ npx lighthouse https://ranatec.com/ --only-audits=ard-schema --output=json --qui
         "rf-test-equipment",
         "product-catalog"
       ],
-      "version": "1.2.4",
-      "updatedAt": "2026-10-06T00:00:00Z",
+      "version": "1.5.5",
+      "updatedAt": "2026-12-07T00:00:00Z",
       "metadata": {
         "baseUrl": "https://ranatec.com/agent/v1",
         "openapiVersion": "3.0.3"

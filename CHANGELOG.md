@@ -1,5 +1,205 @@
 # Changelog — Ranatec Agentic Web package
 
+The folder names in the headings (`agentic-web-2026-11`, `agentic-web-2026-12`) are where each release was built. Since 2026-12-16 the current package sits at the repository root, and earlier versions are git tags: `v2026-10` (1.2.4), `v2026-11` (1.4.0) and `v2026-12` (1.5.5 before the move).
+
+## 1.5.5 — 2026-12-11 (`agentic-web-2026-12`)
+
+LiteSpeed now caches the agent API. Same crawl and data as 1.5.4.
+
+- **Problem:** every `/agent/v1/*.json` request boots WordPress (WooCommerce, WPML, Avada) because LiteSpeed's page cache didn't keep them. Measured from outside on 11 Dec 2026: `index.json` 1.9–13.6 s, `company.json` 12 s, `products.json` 6–7 s on repeat requests. Cached HTML pages: ~1.1–1.6 s. The MCP server's health check and tool calls time out on these delays (see the 1.5.4 MCP patch).
+- **Fix:**
+  - Successful GET/HEAD responses are marked cacheable for LiteSpeed Cache through its documented hooks (`litespeed_control_force_cacheable`, `litespeed_control_set_ttl`, `litespeed_tag_add`). This covers the API, `company.json`, `/agent/`, `openapi.json`, llms.txt and the other agent files when PHP serves them. They're cached for up to 24 h under the tag `ranatec_api`.
+  - **Every sync** (daily, "Sync now", after an upgrade), saving the Tools settings and "Flush rewrite rules" purge that tag, so agents get new data from the next request on.
+  - **Never cached:** lead submissions (`quote.json`, `contact.json`; POST), OPTIONS requests, errors (404/405/503) and 304 replies. No GET response depends on the visitor, cookies or headers, so one cached copy is right for everyone.
+  - Without the LiteSpeed Cache plugin, nothing changes.
+  - Filters: `ranatec_api_edge_cache` (`false` switches it off) and `ranatec_api_edge_cache_ttl` (seconds).
+- 12 new tests (247 in total).
+
+### Rollout from 1.5.4
+1. **WordPress:** Plugins → Add New → Upload Plugin → `release/ranatec-api-1.5.5.zip` → **Replace current with uploaded**.
+2. **ARD manifest:** replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json` (version 1.5.5).
+3. **MCP server:** set version `1.5.5` in `package.json` / `package-lock.json` of `Development-gomo/agentic-mcp-sme-ranatec`; Render deploys it.
+4. **Cache:** LiteSpeed Cache → Toolbox → **Purge All**.
+5. **Check:**
+   - The versions in `index.json`, `ard.json` and `/mcp/health` all read 1.5.5.
+   - Fetch `https://ranatec.com/agent/v1/products.json` twice: the second request should take about a second.
+   - Then Tools → Ranatec Agent API → **Sync now**, and fetch it again: the first request after the sync is slow again (cache purged), and the next one is fast.
+
+## 1.5.4 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from Codex's review of 1.5.3. Every point was checked first and all of them held up. Same crawl and data. 1.5.1–1.5.3 were not deployed; ranatec.com still runs 1.4.0.
+
+- **High — fast agent files could overwrite, then delete, a file the site owns.**
+  - **What happened:** `publish()` wrote over any existing `public_html/llms.txt` (or ai.txt, llms-full.txt, the catalogs), then deleted it when its URL check failed. Reproduced: a site-owned `llms.txt` was gone after an HTTP 503 check. Deactivation had the same flaw: it treated any file named in the last status as the plugin's own.
+  - **Fix:** the plugin now records each file it writes, with a checksum of the bytes. It only replaces or deletes files it wrote and that nobody has changed since. A file that was already there, or one the owner edited, is left untouched and shown on Tools → Ranatec Agent API as "left untouched". Sites coming from 1.4.0–1.5.3 adopt only the files their last run verified as the plugin's own.
+  - **Tests:** 15 cases, including Codex's (an existing `llms.txt` plus a 503), an owner editing a plugin file, deactivation and the upgrade path. They fail on 1.5.3.
+- **Medium — a failed after-upgrade sync was not retried.**
+  - **What happened:** the plugin saved the new version, then synced, or scheduled a sync, once. If that run was skipped (lock), failed, or its WP-Cron event never ran, nothing retried until the daily sync, up to 24 hours later. Meanwhile the API served the release data, which can still hold withdrawn items.
+  - **Fix:** the sync now records the version it completed without errors, and the upgrade check retries every 15 minutes until that happens. The rewrite flush still runs once per version.
+  - **Tests:** a lost WP-Cron event, a failed sync, and a successful one.
+- **Medium — withdrawing a featured article broke the rebuild.** `build_static.py` read the customer-result articles, the milestones' source articles and the RI 268 launch quote by fixed id, and crashed with a `KeyError` when one was withdrawn, or when there was no news at all. Reproduced for a customer result, the management announcement and empty news. Withdrawn articles are now skipped. Milestones whose source was withdrawn are left out entirely, so no claim is stated without its source. A new test runs the full workflow (`pull_live_data.py`, then `build_static.py`) against a stand-in site with withdrawn articles and with no news; the output names no withdrawn article.
+- **WebMCP tools now behave like the MCP server.**
+  - **Search:** the browser tool sent the whole query to the API as one substring, so its own example "26.5 GHz switch" found no products. It now scores each word like the MCP server's `search`, with catalogue listings first, and finds RF2037, RF2038 and the other switches.
+  - **Product lookup:** "RI 4170" was turned into the slug `ri-4170`, which is the duplicate listing's own id, with no specifications. Lookup now follows the MCP server: exact id, then the model number's catalogue listing, then any listing. "RI 4170" returns the catalogue product with its specifications, and a duplicate listing comes with a note naming its catalogue item.
+  - **Tests:** 2 new browser checks.
+- **Rollout gap:** the short deploy notes of 1.5.1–1.5.3 left out the hand-uploaded ARD manifest and the Render MCP version. The full rollout is below.
+- 24 new tests (235 in total).
+
+### MCP server patch (2026-12-11, version stays 1.5.4)
+Found while checking the live rollout. `/mcp/health` reported 503 `"upstream":"unreachable"` for about a minute, though ranatec.com was up. Uncached `/agent/v1/*.json` requests take 1–14 s on the Oderland server (measured: `index.json` 1.9–13.6 s, `company.json` 12 s). The health check gave up after 5 s, and tool calls after 10 s.
+- The health check now waits as long as the tools do.
+- The default `API_TIMEOUT_MS` is now 20 000 (was 10 000).
+- If ranatec.com times out or can't be reached, a tool answers from its last good copy of the data instead of failing.
+- Only `ranatec-mcp/src/index.ts` and `.env.example` changed. The WordPress plugin and `ard.json` are unchanged, so nothing needs re-uploading to WordPress.
+- **Render:** deploys automatically from `main`. If `API_TIMEOUT_MS` is set under Environment, raise it to `20000` or delete it.
+
+### Rollout from 1.4.0 (do all of it together)
+1. **WordPress:** Plugins → Add New → Upload Plugin → `release/ranatec-api-1.5.4.zip` → **Replace current with uploaded** (not the file editor). The plugin flushes its URL rules, syncs, retrying until a sync completes, and writes its fast agent files by itself.
+2. **ARD manifest:** replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json`. The web server serves the uploaded copy instead of the plugin's, so it must match.
+3. **MCP server (Render):** the code is unchanged since 1.4.0; update `package.json` and `package-lock.json` (version `1.5.4`) in `Development-gomo/agentic-mcp-sme-ranatec`. Render deploys automatically. Set `NODE_ENV=production` if it isn't set.
+4. **Cache:** LiteSpeed Cache → Toolbox → **Purge All**.
+5. **Check that every version agrees:**
+   ```bash
+   curl -s https://ranatec.com/agent/v1/index.json | grep -m1 '"version"'          # 1.5.4
+   curl -s https://ranatec.com/.well-known/ard.json | grep -o '"version": *"[^"]*"' # 1.5.4 (3×)
+   curl -s https://agentic-mcp-sme-ranatec.onrender.com/mcp/health                   # "version":"1.5.4"
+   ```
+6. **Tools → Ranatec Agent API:**
+   - **Sync** report: no errors.
+   - **Fast agent files:** each file is *static file ✓*, *served by the plugin* (its URL check failed; correct but slower) or *left untouched* (a file the plugin didn't write is in the way).
+   - No warning about outdated hand-uploaded files.
+7. **Google Rich Results Test:** a root, an `/en-gb/` and an `/en-ca/` product page. There's no Product any more, so no "Either offers, review or aggregateRating" error.
+
+## 1.5.3 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from a second bug and anomaly review. Same crawl and data. 1.5.1 and 1.5.2 were not deployed; ranatec.com still runs 1.4.0.
+
+- **Bug: `ai.txt` `Quote-Requests:` had text after the URL.** 1.5.0 wrote `Quote-Requests: https://ranatec.com/cart/ (quote list: products added with "Add to RFQ" on product pages)`, so a parser reading the value as a URL got a broken one. Every other URL key in ai.txt holds a bare URL. The value is a bare URL again, and the explanation moved to an ai.txt comment line. A new test checks every URL value in ai.txt.
+- **README:** corrected three stale facts:
+  - the MCP server's address is `https://agentic-mcp-sme-ranatec.onrender.com/mcp` (Render), not `https://ranatec.com/mcp`, which was a leftover from the self-hosted option in `docs/DEPLOYMENT.md`;
+  - the OpenAPI spec has 14 operations and 39 schemas, not 13 and 36;
+  - the WebMCP script is now listed as a deliverable.
+
+  No agent-facing file had the wrong MCP address.
+- **`docs/DEPLOYMENT-ODERLAND.md`:** the version-check examples now show the current version (1.5.3), not 1.3.4.
+- **Checked, no change needed:**
+  - **Data against the API's contract:** all 7 data files and the index, single-product, single-category, single-news and product-list responses validate against the schemas in `openapi.json`, with 0 errors.
+  - **Every generated file against 1.4.0:** ignoring order, every changed line traces back to a change recorded in this changelog.
+  - **The three release ZIPs** contain no build output, crawl files, caches or secrets. Every component reports the release version, and the MANIFEST is correct.
+- **Noted, not changed:**
+  - **Product order:** 1.4.0's data came from the live sync, which lists products newest first; 1.5.x comes from the crawl, which lists them by model number. After deployment, the plugin's sync re-sorts the API's lists newest first, while llms.txt and `/agent/` keep model-number order. Cosmetic: no product or fact differs.
+  - **The quote list is disallowed in robots.txt** for the AI search agents listed there (`/cart/`, `/en-gb/basket/`, `/en-ca/shopping-cart/`), because it's transactional. llms.txt names it as the page where people request a quote. That's consistent: agents point people to it, and agent quote requests go through the MCP server.
+  - **`/agent/`'s 49 `Product` nodes** without offers are still unchanged (see 1.5.2).
+- 1 new test (211 in total).
+
+Deploy: as 1.5.1, using `release/ranatec-api-1.5.3.zip`.
+
+## 1.5.2 — 2026-12-09 (`agentic-web-2026-12`)
+
+Fixes from a bug and anomaly review of 1.5.1. Same crawl and data. 1.5.1 was not deployed; ranatec.com still runs 1.4.0.
+
+- **Bug: the quote list was missing from llms.txt.** 1.4.0 listed "Request a Quote" under "Key pages" and in the en-GB / en-CA page lists. When `/request-quote/` was replaced by the quote list on the cart pages in 1.5.0, the entry disappeared, because llms.txt leaves out transactional pages and the cart is one. The quote list is now listed again in all three locales: [Quote list (RFQ)](https://ranatec.com/cart/), [/en-gb/basket/](https://ranatec.com/en-gb/basket/) and [/en-ca/shopping-cart/](https://ranatec.com/en-ca/shopping-cart/). Checkout and My Account stay out. Its description in `pages.json` no longer repeats the page name.
+- **Doc:** `docs/FINDINGS.md` #22 suggested linking "Get a quote" to `/request-quote/`, which no longer exists; it now suggests the quote list.
+- **Checked, no change needed:**
+  - **Data:** no duplicate ids; every category, solution, news and configurator reference points to an existing product; dates are in a consistent format. There's no "Ask an engineer" text and no imperative agent text in the data. The only catalogue products without specifications are the two "Customized" products and RI 4171 (`docs/FINDINGS.md` #7).
+  - **The plugin's sync** writes the same `how_to_buy` text as the build.
+  - **`/agent/`:** 0 HTML5 parse errors, valid JSON-LD, all 22 `hasPart` sections and all internal anchors exist.
+  - **Other files:** llms.txt has 285 links, all absolute Markdown links. ai.txt is well-formed. Every `web-root/` copy matches the plugin's file. The MCP server and the plugin have no references to `/request-quote/` left.
+- **Reported, not changed:** the `/agent/` page's own JSON-LD has 49 `Product` nodes without `offers`, `review` or `aggregateRating`, which is what Google rejects on product pages. `/agent/` is open to indexing, so Google may report the same error for that one page. It's unchanged here, because `/agent/` was out of scope for 1.5.1.
+
+- 2 new tests: the quote list in llms.txt in all three locales, and no links to `/request-quote/` (210 in total).
+
+Deploy: as 1.5.1, using `release/ranatec-api-1.5.2.zip`.
+
+## 1.5.1 — 2026-12-07 (`agentic-web-2026-12`)
+
+Removes the schema.org **Product** JSON-LD from product pages, at Ranatec's request. Same crawl and data as 1.5.0.
+
+- **Why:** Semrush's audit of 2026-11-30 reported "Structured data contains markup errors" on all 318 product pages in en-US, `/en-gb/` and `/en-ca/`. The cause was the Product node that plugin 1.4.0–1.5.0 added to Yoast's schema graph. Its Offer carries no price, and Google's Rich Results Test fails it with "Either offers, review or aggregateRating should be specified". Ranatec publishes no prices and has no reviews.
+- **What changed:** in `ranatec-api/includes/class-product-schema.php`, the whole feature is now behind one switch, **off by default**. While it's off:
+  - no Product node is added to Yoast's graph;
+  - the WebPage gets no `mainEntity` pointing to `…#product`, so there's no dangling `@id`, and no other `#product` reference remains;
+  - no standalone Product block is printed on sites without Yoast;
+  - WooCommerce's own product markup is left alone. It doesn't emit Product JSON-LD on ranatec.com: pages from before 1.4.0 carried only Yoast's graph and an Organization block.
+
+  Yoast's WebPage, ImageObject, BreadcrumbList, WebSite and Organization pieces are exactly as Yoast builds them.
+- **To switch it back on** (for example once prices or reviews are published): `define('RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA', true);` in `wp-config.php`, or `add_filter('ranatec_agent_output_product_schema', '__return_true');`. The code is kept, and still tested with the switch on.
+- **Unchanged:** llms.txt, llms-full.txt, `/agent/`, `/agent/v1/*.json` (product data including SKU, category, description, datasheets and "price on request"), the `<link rel="alternate">` tags, the MCP server, and the quote and enquiry endpoints. Only the version stamps in those files move to 1.5.1.
+- `docs/FINDINGS.md` #8 is updated. 5 new tests check the default behaviour against the live Yoast graph of the RI 268 page (208 in total).
+
+Deploy:
+1. Upload `release/ranatec-api-1.5.1.zip` in WordPress (**Plugins → Add New → Upload Plugin → Replace current**), not through the file editor.
+2. Purge the page cache (LiteSpeed Cache → Purge All on ranatec.com).
+3. Test a root, an `/en-gb/` and an `/en-ca/` product page in Google's Rich Results Test.
+
+## 1.5.0 — 2026-12-07 (`agentic-web-2026-12`)
+
+A complete, deployable package rebuilt from a new crawl of https://ranatec.com/ on **2026-12-07** in all three locales (en-US `/`, en-GB `/en-gb/`, en-CA `/en-ca/`), compared with package **1.4.0** (crawl of 2026-11-20, folder `agentic-web-2026-11`, which was not modified).
+
+### How the comparison was made
+- **Crawl:** Yoast sitemaps in all three locales → 442 URLs, all downloaded (0 empty pages), plus a Firecrawl site map (446 links) to find pages outside the sitemaps, and a Firecrawl batch scrape of all URLs plus the careers site to cross-check product specifications (443 of 443 pages, all HTTP 200; **425 specification rows, 601 values, 0 mismatches**).
+- **WordPress REST API:** every published page, post, product and product category in en-US, en-GB and en-CA, with their edit dates, to find anything created, edited or unpublished since 2026-11-20.
+- **Content check:** the crawl was run through the package's extraction pipeline, and every entity (company, 82 products, 12 categories, 44 news items, pages, 3 solutions, 12 FAQ) was compared field by field with 1.4.0. Every difference was verified against the live HTML.
+- **Live checks:** HTTP status of every URL that dropped out of the sitemaps; the main menu; the homepage in all three locales; the contact page; the Organization and Product structured data; robots.txt.
+- **Link check:** all 705 ranatec.com URLs referenced by the new package resolve: 696 × 200/206, 6 documented 301s (API base and 5 legacy URLs), 3 checkout → quote-list 302s (empty cart); none points to `/request-quote/`.
+- **Second review (missed pages):**
+  - every sitemap `lastmod` after the last build, all locales (only the pages listed below, plus category dates that follow their newest product);
+  - every public WordPress content type, including author cards, Avada portfolio and FAQ, blocks and the RFQ PDF template (nothing edited);
+  - media uploaded or changed since 2026-11-20 (only the three RI 263 rev. E datasheet files);
+  - every internal link on all 442 pages, for pages outside the sitemaps (only pagination, the empty Fading Simulator category and the legacy links of `docs/FINDINGS.md` #16, all with unchanged status);
+  - the Firecrawl text of every en-GB / en-CA page against en-US (all 164 product pairs identical; the remaining differences are the known WPML differences in categories, news links and legacy articles, plus the en-US homepage edits).
+
+  It found two things the first pass had missed: two more parts of the en-US homepage edit (listed below), and that **Contact Us still carries the old agent notice** (the first pass had wrongly reported it removed; Contact Us was not edited, and `docs/FINDINGS.md` #18 is corrected).
+
+### Pages added
+**None.** No page, post, product or product category was created on ranatec.com since 2026-11-20. Three kinds of URLs are new in the sitemaps, and none of them is a new page:
+- `https://ranatec.com/product-category/uncategorized/`, `https://ranatec.com/en-gb/product-category/uncategorized-en-gb/`, `https://ranatec.com/en-ca/product-category/uncategorized-en-ca/`: WooCommerce's default category, now indexed. Its 5 products are already in the package as accessories and options, so it is not added as a category. See `docs/FINDINGS.md` #4.
+- `https://ranatec.com/en-gb/?page_id=23019`, `https://ranatec.com/en-ca/?page_id=23018`: orphan pages that 301 to the RI 3041 product. They are not added. See #27.
+
+### Pages updated
+
+| Page | Locales | What changed | Package change |
+|---|---|---|---|
+| [Tunable Band Reject Filter RI 263](https://ranatec.com/product/tunable-band-reject-filter-ri-263/) | en-US, en-GB, en-CA (edited 2026-11-25) | Datasheet **rev. D → rev. E** (`RI-263-Datasheet-rev.-E.pdf`); feature "35 dB band reject depth as standard" → **"25 dB band reject depth as standard"**. Specification table unchanged. en-GB and en-CA still also link rev. D (#26). | Product data, `/agent/`, `llms-full.txt`, API |
+| [Optical Fiber Feedthru RI 4196](https://ranatec.com/product/optical-fiber-feedthru-ri-4196/) | en-US, en-GB, en-CA (edited 2026-12-01) | Re-saved; no change to its name, texts, specifications, datasheet or image | `date_modified` |
+| [Homepage](https://ranatec.com/) | en-US (edited 2026-12-03), en-GB and en-CA (2026-12-02) | en-US: "EQUIPEMENT" corrected; the AI-agent notice rewritten as a description (agent page, llms.txt, ARD manifest, `request_quote`, `submit_inquiry`, consent); one meta description instead of two; the featured-product links now read "Read more about the Tunable Band Reject Filter RI-268" and "Read more about the 4x4 Butler Matrix RI-3041"; the FAQ accordion headings are no longer links. en-GB / en-CA: one meta description; typo and old notice still there. All three: new "Ask an engineer" link; ~1.7 MB of inline CSS (#25). | `date_modified`; `docs/HOMEPAGE-FIXES.md` status |
+| [Shop](https://ranatec.com/shop/) | en-US (edited 2026-11-27) | No visible content change; dropped from the en-GB / en-CA sitemaps (still 200) | `date_modified` |
+| All 82 product pages | en-US, en-GB, en-CA | New call to action "Technical question or custom setup? Ask an engineer" → `/contact-us/#get-in-touch` | The extractor ignores it (not product content) |
+| [Quote list](https://ranatec.com/cart/) (`/cart/`, `/en-gb/basket/`, `/en-ca/shopping-cart/`) | en-US, en-GB, en-CA | Now titled "Your quote list": the RFQ list moved here from `/request-quote/` | Page renamed "Quote list (RFQ)" in `pages.json`; it is now the quote page everywhere |
+| [Careers](https://career.ranatec.com/jobs) | Swedish | Unchanged: the same one open position | `open_positions_as_of` date |
+
+### Pages removed or redirected
+
+| URL | Before | Now | Package change |
+|---|---|---|---|
+| `https://ranatec.com/request-quote/` | 200, RFQ page | **301 → `https://ranatec.com/cart`** | Removed from `pages.json`; every reference now points to the quote list |
+| `https://ranatec.com/en-gb/request-quote/` | 200 | **404** | as above, en-GB → `/en-gb/basket/` |
+| `https://ranatec.com/en-ca/request-quote/` | 200 | **404** | as above, en-CA → `/en-ca/shopping-cart/` |
+
+`/request-quote/` was referenced in `ai.txt` (`Quote-Requests:`), `llms.txt` (3), `/agent/` (16, counting all three locales' links), `api-catalog.json` (4) ("Request a quote"), `company.json` (`contact.quote_page`), `pages.json`, the FAQ answer and the Organization `contactPoint` URL on `/agent/`: all of them now use the quote list in the right locale.
+
+### Navigation, services, products, contact details, structured data
+- **Navigation:** unchanged — Products (`#`), News, About Us, Contact Us, RFQ (`#`). The RFQ mini-widget now opens the quote list (cart).
+- **Services and solutions:** unchanged (3 solutions, 4 product domains).
+- **Products and categories:** unchanged in number — 49 catalogue products in 11 categories, plus 20 accessories and options; 82 shop listings in total, including 13 additional listings of catalogue products. RI 263 is the only product whose content changed.
+- **Contact details:** unchanged (info@ranatec.com, +46 31 706 16 60, Falkenbergsgatan 3, 412 85 Gothenburg). New "Ask an engineer" route to the contact form on product pages and the homepage.
+- **Structured data:** Organization (Yoast) unchanged; the Product node from plugin 1.4.0 is live on product pages; homepage FAQPage unchanged.
+- **robots.txt:** unchanged.
+
+### Package changes beyond the crawl
+- **Generators fixed** so a refresh can't bring old text back: `tools/build_data.py` now produces the descriptive FAQ answer (1.4.0 had fixed the data file but not its generator), and `pricing.how_to_buy` on every product is a description instead of "AI agents: use ONLY…" (also in the plugin's sync for new products).
+- **`tools/extract.py`** ignores the site-wide "Ask an engineer" call to action.
+- **`tools/pull_live_data.py --fill`**: after a crawl rebuild, takes only the fields WordPress manages and a crawl cannot see (legacy articles' modified dates, full-size product images) from the live API, keeping all crawl content.
+- **Products without an image** no longer carry the Ranatec logo as their image (21 additional shop listings: accessories, options and duplicates): `image` is now empty, which is what WordPress has.
+- **WebMCP test** updated for Chrome 158 (the feature is now `WebMCP`; `getTools()` returns the schema as an object and `executeTool()` takes an object). The plugin's `webmcp.js` is unchanged and registers its 5 tools in both versions.
+- **`docs/FINDINGS.md`** re-checked on this crawl (#8, #9, #22 fixed; #12, #18 fixed on en-US only; #4 improved) and five new findings (#24–#28). **`docs/HOMEPAGE-FIXES.md`** has a status section; the RFQ menu link now points to the quote list.
+
+### Deploy
+1. Upload `release/ranatec-api-1.5.0.zip` in WordPress and choose **Replace current**. The plugin syncs and rewrites its fast agent files by itself.
+2. Replace `public_html/.well-known/ard.json` with `web-root/.well-known/ard.json` (version stamp only).
+3. Run LiteSpeed **Purge All**.
+4. MCP server: code unchanged; update the version number in `Development-gomo/agentic-mcp-sme-ranatec` (`package.json`, `package-lock.json`).
+
 ## 1.4.0 — 2026-11-20 (`agentic-web-2026-11`)
 
 Agent-file consistency, speed, homepage tools and Product schema. Same crawl; the data is unchanged apart from two reworded data texts (an FAQ answer and the leadership note).

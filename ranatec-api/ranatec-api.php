@@ -3,7 +3,7 @@
  * Plugin Name:       Ranatec Agent API
  * Plugin URI:        https://ranatec.com/agent/
  * Description:       Agentic Web package for ranatec.com — serves the machine-readable agent page (/agent/), clean JSON endpoints (/agent/v1/*.json), the OpenAPI spec (/openapi.json), llms.txt, ai.txt, the API catalog and the ARD manifest (/.well-known/ard.json), plus agent-safe product-quote and contact endpoints.
- * Version:           1.2.4
+ * Version:           1.5.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            GO MO Group for Ranatec AB
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('RANATEC_API_VERSION', '1.2.4');
+define('RANATEC_API_VERSION', '1.5.5');
 define('RANATEC_API_DIR', plugin_dir_path(__FILE__));
 define('RANATEC_API_DATA', RANATEC_API_DIR . 'data/');
 define('RANATEC_API_PUBLIC', RANATEC_API_DIR . 'public/');
@@ -27,6 +27,10 @@ define('RANATEC_MCP_URL', 'https://agentic-mcp-sme-ranatec.onrender.com/mcp');
 require_once RANATEC_API_DIR . 'includes/class-contact.php';
 require_once RANATEC_API_DIR . 'includes/class-sync.php';
 require_once RANATEC_API_DIR . 'includes/class-ard.php';
+require_once RANATEC_API_DIR . 'includes/class-webmcp.php';
+require_once RANATEC_API_DIR . 'includes/class-static-files.php';
+require_once RANATEC_API_DIR . 'includes/class-product-schema.php';
+require_once RANATEC_API_DIR . 'includes/class-alt-text.php';
 
 final class Ranatec_Agent_API
 {
@@ -66,11 +70,16 @@ final class Ranatec_Agent_API
         add_action('init', [__CLASS__, 'maybe_flush_rewrites'], 99);
         Ranatec_Agent_Sync::init();
         Ranatec_Agent_ARD::init();
+        Ranatec_Agent_WebMCP::init();
+        Ranatec_Agent_Product_Schema::init();
+        Ranatec_Agent_Alt_Text::init();
     }
 
     public static function add_rewrite_rules()
     {
         // The dots MUST be escaped, and the rules MUST be registered at 'top'.
+        // The API base URL (advertised as baseURL / servers / baseUrl) answers with a redirect to the index.
+        add_rewrite_rule('^agent/v1/?$', 'index.php?ranatec_endpoint=api-root', 'top');
         add_rewrite_rule('^agent/v1/([a-z-]+)\.json$', 'index.php?ranatec_endpoint=$matches[1]', 'top');
         add_rewrite_rule('^agent/v1/(products|categories|news)/([a-z0-9-]+)\.json$', 'index.php?ranatec_endpoint=$matches[1]&ranatec_id=$matches[2]', 'top');
         add_rewrite_rule('^agent/?$', 'index.php?ranatec_endpoint=agent-page', 'top');
@@ -85,13 +94,40 @@ final class Ranatec_Agent_API
 
     /**
      * Plugin updates (upload → "Replace current") do not run the activation hook, so new routes such as
-     * /.well-known/ard.json would 404 until someone saves the permalinks. Flush once per plugin version.
+     * /.well-known/ard.json would 404 until someone saves the permalinks. Flush once per plugin version, and
+     * sync once, so the data matches the site right away.
      */
     public static function maybe_flush_rewrites()
     {
         if (get_option('ranatec_api_rewrite_version') !== RANATEC_API_VERSION) {
             flush_rewrite_rules(false);
             update_option('ranatec_api_rewrite_version', RANATEC_API_VERSION, true);
+        }
+        self::maybe_sync_after_upgrade();
+    }
+
+    /**
+     * The upload replaced data/ with the release copies, which may still hold posts or products withdrawn since the
+     * release was built (password-protected, unpublished, deleted). Sync until a sync of THIS version has completed
+     * (Ranatec_Agent_Sync records it), not just once: a run skipped by the lock, one that failed, or a WP-Cron event
+     * that never ran is retried, at most every RETRY seconds. Admin requests (the usual first request after "Replace
+     * current") sync right away; any other request hands it to WP-Cron, the same context as the daily run.
+     */
+    const UPGRADE_SYNC_RETRY = 900;
+
+    public static function maybe_sync_after_upgrade()
+    {
+        if (!class_exists('Ranatec_Agent_Sync') || get_option(Ranatec_Agent_Sync::OPTION_SYNCED_VERSION) === RANATEC_API_VERSION) {
+            return;
+        }
+        if (get_transient('ranatec_api_upgrade_sync_try')) {
+            return;   // tried less than RETRY seconds ago
+        }
+        set_transient('ranatec_api_upgrade_sync_try', time(), self::UPGRADE_SYNC_RETRY);
+        if (is_admin() && !wp_doing_ajax()) {
+            Ranatec_Agent_Sync::run('upgrade');
+        } elseif (!wp_next_scheduled(Ranatec_Agent_Sync::HOOK, ['upgrade'])) {
+            wp_schedule_single_event(time(), Ranatec_Agent_Sync::HOOK, ['upgrade']);
         }
     }
 
@@ -128,6 +164,12 @@ final class Ranatec_Agent_API
         $id = get_query_var('ranatec_id');
         $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
 
+        if ($endpoint === 'api-root') {
+            header('Location: ' . RANATEC_API_BASE . '/index.json', true, 301);
+            header('Access-Control-Allow-Origin: *');
+            status_header(301);
+            exit;
+        }
         if ($endpoint === 'ard' && !Ranatec_Agent_ARD::enabled()) {
             status_header(404);   // switched off in Tools → Ranatec Agent API
             exit;
@@ -212,6 +254,75 @@ final class Ranatec_Agent_API
 
     // ------------------------------------------------------------------ handlers
 
+    /**
+     * The product numbers behind the one count wording used everywhere (llms.txt, llms-full.txt, ai.txt, /agent/,
+     * index.json), computed from the same data files the API serves. tools/build_static.py count_sentence() builds
+     * the same sentence at build time; render_static() swaps in the live numbers when a file is served or published.
+     */
+    public static function count_breakdown()
+    {
+        $products = self::load('products')['products'];
+        $categories = self::load('categories')['categories'];
+        $acc = [];
+        $n_cat = 0;
+        foreach ($categories as $c) {
+            if ($c['id'] === 'accessories') {
+                $acc = array_merge($c['product_ids'], isset($c['additional_listing_ids']) ? $c['additional_listing_ids'] : []);
+            } else {
+                $n_cat++;
+            }
+        }
+        $acc = array_flip($acc);
+        $catalogue = $accessories = 0;
+        foreach ($products as $p) {
+            if ($p['listing'] === 'catalogue') {
+                $catalogue++;
+            }
+            if (isset($acc[$p['id']])) {
+                $accessories++;
+            }
+        }
+        $total = count($products);
+        $b = [
+            'catalogue_products' => $catalogue,
+            'product_categories' => $n_cat,
+            'accessories_and_options' => $accessories,
+            'additional_listings' => $total - $catalogue - $accessories,
+            'product_listings' => $total,
+        ];
+        $b['summary'] = self::count_sentence($b);
+        return $b;
+    }
+
+    public static function count_sentence(array $b)
+    {
+        return "{$b['catalogue_products']} catalogue products in {$b['product_categories']} categories, plus {$b['accessories_and_options']} accessories and options; "
+            . "{$b['product_listings']} shop listings in total, including {$b['additional_listings']} additional listings of catalogue products";
+    }
+
+    const COUNT_RE = '/\\d+ catalogue products in \\d+ categories, plus \\d+ accessories and options; \\d+ shop listings in total, including \\d+ additional listings of catalogue products/';
+
+    /** A prebuilt public file with the live product numbers (and, for /agent/, this site's ARD link and WebMCP tag). */
+    public static function render_static($endpoint)
+    {
+        list($file) = self::STATIC_FILES[$endpoint];
+        $path = $endpoint === 'openapi' ? RANATEC_API_DIR . 'openapi.json' : RANATEC_API_PUBLIC . $file;
+        if (!is_readable($path)) {
+            return null;
+        }
+        $body = (string) file_get_contents($path);
+        if (in_array($endpoint, ['llms.txt', 'llms-full.txt', 'ai.txt', 'agent-page'], true)) {
+            $body = preg_replace(self::COUNT_RE, self::count_breakdown()['summary'], $body);
+        }
+        if ($endpoint === 'agent-page') {
+            if (Ranatec_Agent_ARD::page_variant() !== '') {
+                $body = Ranatec_Agent_ARD::filter_page($body);
+            }
+            $body = Ranatec_Agent_WebMCP::filter_page($body);
+        }
+        return $body;
+    }
+
     public static function get_index()
     {
         $c = self::load('company');
@@ -231,7 +342,7 @@ final class Ranatec_Agent_API
             'name' => 'Ranatec Agent API',
             'description' => 'Read-only JSON API describing Ranatec AB (Gothenburg, Sweden): RF test and measurement products, categories, solutions, news, pages and FAQ — plus two consent-gated POST endpoints: product quote requests and contact enquiries.',
             'locales' => ['en-US' => RANATEC_API_SITE . '/', 'en-GB' => RANATEC_API_SITE . '/en-gb/', 'en-CA' => RANATEC_API_SITE . '/en-ca/'],
-            'counts' => $counts,
+            'counts' => $counts + self::count_breakdown(),
             'endpoints' => [
                 ['method' => 'GET', 'url' => RANATEC_API_BASE . '/index.json', 'description' => 'This index'],
                 ['method' => 'GET', 'url' => RANATEC_API_BASE . '/schema.json', 'description' => 'Field reference for every entity'],
@@ -311,7 +422,7 @@ final class Ranatec_Agent_API
         }
         $out = [];
         foreach ($allowed[$endpoint] as $k) {
-            if (isset($_GET[$k]) && $_GET[$k] !== '') {
+            if (isset($_GET[$k]) && is_scalar($_GET[$k]) && $_GET[$k] !== '') {   // ?model[]=… etc. are ignored
                 $out[$k] = sanitize_text_field(wp_unslash($_GET[$k]));
             }
         }
@@ -467,6 +578,32 @@ final class Ranatec_Agent_API
         header('Link: <' . RANATEC_API_SITE . '/openapi.json>; rel="service-desc", <' . RANATEC_API_SITE . '/agent/>; rel="service-doc"');
     }
 
+    /** LiteSpeed Cache tag on every cached agent response; purged after each sync and settings change. */
+    const CACHE_TAG = 'ranatec_api';
+
+    /**
+     * Lets LiteSpeed's page cache keep a read-only agent response. Uncached, each one boots WordPress (WooCommerce,
+     * WPML, Avada): 2–14 s on the Oderland server in Dec 2026, which made MCP calls and health checks time out.
+     * The data only changes when the plugin syncs, and every sync purges the tag, so the TTL is only a safety net.
+     * Requires the LiteSpeed Cache plugin (its documented API hooks). Without it, nothing changes.
+     */
+    public static function edge_cache()
+    {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+        if (($method !== 'GET' && $method !== 'HEAD') || !apply_filters('ranatec_api_edge_cache', true)) {
+            return;
+        }
+        do_action('litespeed_control_force_cacheable', 'Ranatec Agent API');
+        do_action('litespeed_control_set_ttl', (int) apply_filters('ranatec_api_edge_cache_ttl', 86400));
+        do_action('litespeed_tag_add', self::CACHE_TAG);
+    }
+
+    /** Drops the cached agent responses (LiteSpeed Cache), so the next request gets the current data. */
+    public static function purge_edge_cache()
+    {
+        do_action('litespeed_purge', self::CACHE_TAG);
+    }
+
     private static function serve_file($name)
     {
         $file = RANATEC_API_DATA . $name . '.json';
@@ -474,6 +611,7 @@ final class Ranatec_Agent_API
             self::respond(self::error('data_unavailable', "Data file {$name}.json is missing."), 503);
         }
         self::cache_headers($file);
+        self::edge_cache();
         status_header(200);
         readfile($file); // serve the exact file — no re-encoding
         exit;
@@ -482,8 +620,8 @@ final class Ranatec_Agent_API
     private static function serve_static($endpoint)
     {
         list($file, $type) = self::STATIC_FILES[$endpoint];
-        $path = $endpoint === 'openapi' ? RANATEC_API_DIR . 'openapi.json' : RANATEC_API_PUBLIC . $file;
-        if (!is_readable($path)) {
+        $body = self::render_static($endpoint);
+        if ($body === null) {
             status_header(404);
             exit;
         }
@@ -492,16 +630,13 @@ final class Ranatec_Agent_API
         }
         header('Content-Type: ' . $type);
         header('X-Content-Type-Options: nosniff');
-        // The /agent/ page carries a build-time <link rel="ard"> to the configured site: point it at this site's
-        // own manifest (staging, alternate domains) and drop it while ARD is switched off.
-        $ard_variant = $endpoint === 'agent-page' ? Ranatec_Agent_ARD::page_variant() : '';
-        self::cache_headers($path, $ard_variant);
+        // The ETag follows the served bytes: the /agent/ page varies with this site's ARD link and WebMCP tag, and the
+        // text files carry the live product numbers.
+        $path = $endpoint === 'openapi' ? RANATEC_API_DIR . 'openapi.json' : RANATEC_API_PUBLIC . $file;
+        self::cache_headers($path, md5($body));
+        self::edge_cache();
         status_header(200);
-        if ($ard_variant !== '') {
-            echo Ranatec_Agent_ARD::filter_page(file_get_contents($path));
-        } else {
-            readfile($path);
-        }
+        echo $body;
         exit;
     }
 
@@ -525,6 +660,9 @@ final class Ranatec_Agent_API
                 header($h);
             }
         }
+        if ($status === 200) {
+            self::edge_cache();   // GET/HEAD only: lead submissions (POST) and errors are never cached
+        }
         status_header($status);
         echo wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
@@ -540,6 +678,7 @@ register_activation_hook(__FILE__, function () {
 });
 
 register_deactivation_hook(__FILE__, function () {
+    Ranatec_Agent_Static_Files::remove();   // the web-root copies and their .htaccess rules
     flush_rewrite_rules();
     Ranatec_Agent_Sync::unschedule();
 });

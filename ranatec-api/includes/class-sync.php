@@ -18,8 +18,13 @@ final class Ranatec_Agent_Sync
 {
     const HOOK = 'ranatec_api_daily_sync';
     const OPTION_REPORT = 'ranatec_api_last_sync';
+    /** The plugin version whose data a sync last brought fully up to date (completed, no errors). */
+    const OPTION_SYNCED_VERSION = 'ranatec_api_synced_version';
     const OPTION_RECIPIENT = 'ranatec_api_contact_recipient';
     const OPTION_MCP_KEY = 'ranatec_api_mcp_key';
+    const OPTION_LOCK = 'ranatec_api_sync_lock';
+    const OPTION_STALE_STATIC = 'ranatec_api_unpublished_in_static';
+    const LOCK_TTL = 600;
     const MODEL_RE = '/\b(RI ?\d{3,4}(?:-\d{2})?B?|RF ?\d{4}B?)\b/i';
     const LOCALE_PREFIX_RE = '#^/(en-gb|en-ca)(/|$)#';
 
@@ -27,8 +32,10 @@ final class Ranatec_Agent_Sync
     {
         add_action(self::HOOK, [__CLASS__, 'run']);
         add_action('admin_menu', [__CLASS__, 'admin_menu']);
+        add_action('admin_notices', [__CLASS__, 'stale_static_notice']);
         add_action('admin_post_ranatec_api_sync', [__CLASS__, 'handle_sync']);
         add_action('admin_post_ranatec_api_flush', [__CLASS__, 'handle_flush']);
+        add_action('admin_post_ranatec_api_static', [__CLASS__, 'handle_static']);
         add_action('admin_post_ranatec_api_settings', [__CLASS__, 'handle_settings']);
     }
 
@@ -49,6 +56,158 @@ final class Ranatec_Agent_Sync
     public static function run($trigger = 'cron')
     {
         $report = ['time' => gmdate('c'), 'trigger' => is_string($trigger) ? $trigger : 'cron', 'news' => null, 'products' => null, 'errors' => []];
+        // One sync at a time: "Sync now" and the daily cron both read, rebuild and rewrite the same files.
+        $token = self::acquire_lock();
+        if ($token === null) {
+            $report['skipped'] = 'another sync is already running — try again in a minute';
+            return $report;
+        }
+        self::$lock_token = $token;
+        try {
+            $report = self::run_locked($report);
+            // The web-root copies of llms.txt, llms-full.txt, ai.txt and the catalogs carry the product numbers:
+            // rewrite them from the fresh data (only on a real WordPress, which can check its own URLs).
+            if (function_exists('wp_remote_get')) {
+                Ranatec_Agent_Static_Files::publish();
+            }
+            return $report;
+        } finally {
+            if (self::$lock_token !== null) {
+                self::release_lock(self::$lock_token);
+            }
+            self::$lock_token = null;
+        }
+    }
+
+    /**
+     * Takes the sync lock atomically; returns this run's token, or null when another run holds it.
+     * add_option() is not usable here: it runs INSERT … ON DUPLICATE KEY UPDATE, so two runs could both "add" it.
+     * INSERT IGNORE inserts for exactly one run; an expired lock (crashed run) is taken over with an UPDATE that
+     * only matches the value just read, so only one run can win the takeover too. Public for the tests only.
+     */
+    public static function acquire_lock()
+    {
+        global $wpdb;
+        $token = time() . ':' . bin2hex(random_bytes(8));
+        $name = self::OPTION_LOCK;
+        if ((int) $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, $token)) === 1) {
+            self::forget_lock_cache();
+            return $token;
+        }
+        $current = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name));
+        if ($current === null || (int) $current > time() - self::LOCK_TTL) {
+            return null;   // held by a live run (or released this instant: the next run will pick it up)
+        }
+        $won = (int) $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $token, $name, $current)) === 1;
+        self::forget_lock_cache();
+        return $won ? $token : null;
+    }
+
+    /** The token of the lock this process holds while run() works; renewed as the sync progresses. */
+    private static $lock_token = null;
+
+    /**
+     * Proves this run still owns the lock and restarts its LOCK_TTL clock (a new token, swapped in only if the old
+     * one is still there). Called while the sync makes progress and right before every file is replaced, so a run
+     * slower than LOCK_TTL keeps its lock while it works, and a run whose lock was taken over (it stalled for longer
+     * than LOCK_TTL) stops before it writes anything: two runs never write at the same time.
+     */
+    private static function renew_lock()
+    {
+        global $wpdb;
+        if (self::$lock_token === null) {
+            throw new RuntimeException('the sync lock is not held — nothing was written');
+        }
+        $new = time() . ':' . bin2hex(random_bytes(8));
+        $ok = (int) $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $new, self::OPTION_LOCK, self::$lock_token)) === 1;
+        self::forget_lock_cache();
+        if (!$ok) {
+            self::$lock_token = null;
+            throw new RuntimeException('another sync took over the lock (this run stalled for more than ' . (self::LOCK_TTL / 60) . ' minutes) — this run stopped without writing');
+        }
+        self::$lock_token = $new;
+    }
+
+    /** Releases the lock only if this run still owns it (a run that outlived LOCK_TTL must not free a newer run's lock). */
+    public static function release_lock($token)
+    {
+        global $wpdb;
+        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::OPTION_LOCK, $token));
+        self::forget_lock_cache();
+    }
+
+    private static function forget_lock_cache()
+    {
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete(self::OPTION_LOCK, 'options');
+            wp_cache_delete('notoptions', 'options');
+            wp_cache_delete('alloptions', 'options');
+        }
+    }
+
+    /**
+     * llms.txt, llms-full.txt and the /agent/ page are built offline (tools/build_static.py) and cannot be rewritten
+     * by the sync. When an item leaves the API (password-protected, unpublished or deleted) but those files still
+     * contain its URL, it is remembered here until the files no longer contain it (a rebuilt plugin), or the item
+     * is public again. stale_static() lists them for the admin notice and the Tools page.
+     */
+    private static function track_unpublished(array $existing, array $out)
+    {
+        $list = get_option(self::OPTION_STALE_STATIC, []);
+        $list = is_array($list) ? $list : [];
+        foreach (array_diff_key($existing, $out) as $id => $item) {
+            $urls = array_values(array_filter(array_merge([isset($item['url']) ? $item['url'] : ''], isset($item['urls']) && is_array($item['urls']) ? array_values($item['urls']) : [])));
+            $list[$id] = ['title' => isset($item['title']) ? $item['title'] : (isset($item['name']) ? $item['name'] : $id), 'urls' => array_values(array_unique($urls))];
+        }
+        foreach (array_keys($out) as $id) {
+            unset($list[$id]);   // public again
+        }
+        update_option(self::OPTION_STALE_STATIC, $list, false);
+    }
+
+    /** Items no longer public whose URL is still in a static file: [id => ['title' => …, 'files' => [...]]]. */
+    public static function stale_static()
+    {
+        $list = get_option(self::OPTION_STALE_STATIC, []);
+        if (!is_array($list) || !$list) {
+            return [];
+        }
+        $files = [];
+        foreach (['llms.txt', 'llms-full.txt', 'agent-page.html'] as $f) {
+            $files[$f] = is_readable(RANATEC_API_PUBLIC . $f) ? (string) file_get_contents(RANATEC_API_PUBLIC . $f) : '';
+        }
+        $stale = [];
+        foreach ($list as $id => $it) {
+            $in = [];
+            foreach ($files as $f => $text) {
+                foreach ((array) $it['urls'] as $u) {
+                    if ($u !== '' && strpos($text, $u) !== false) {   // site URLs end in "/", so one never matches inside another
+                        $in[] = $f === 'agent-page.html' ? '/agent/' : '/' . $f;
+                        break;
+                    }
+                }
+            }
+            if ($in) {
+                $stale[$id] = ['title' => $it['title'], 'files' => $in];
+            }
+        }
+        return $stale;
+    }
+
+    public static function stale_static_notice()
+    {
+        if (!current_user_can('manage_options') || !($stale = self::stale_static())) {
+            return;
+        }
+        echo '<div class="notice notice-warning"><p><strong>Ranatec Agent API:</strong> ' . count($stale) . ' item(s) are no longer public on the site (password-protected, unpublished or deleted) but still appear in the AI-agent files built into the plugin:</p><ul style="list-style:disc;margin-left:2em">';
+        foreach ($stale as $id => $it) {
+            echo '<li>' . esc_html($it['title']) . ' <code>' . esc_html($id) . '</code> — ' . esc_html(implode(', ', $it['files'])) . '</li>';
+        }
+        echo '</ul><p>The data API already leaves them out. To remove them from these files, rebuild the package (<code>python3 tools/build_static.py</code>, then <code>bash tools/release.sh</code>) and upload the new plugin. Replace any copies of these files uploaded to <code>public_html</code> by hand too.</p></div>';
+    }
+
+    private static function run_locked(array $report)
+    {
         try {
             $report['news'] = self::sync_news();
         } catch (Throwable $e) {
@@ -60,6 +219,10 @@ final class Ranatec_Agent_Sync
             $report['errors'][] = 'products: ' . $e->getMessage();
         }
         update_option(self::OPTION_REPORT, $report, false);
+        Ranatec_Agent_API::purge_edge_cache();   // the API serves the synced data from the next request on
+        if (!$report['errors']) {
+            update_option(self::OPTION_SYNCED_VERSION, RANATEC_API_VERSION, false);   // stops the after-upgrade retries
+        }
         return $report;
     }
 
@@ -73,8 +236,12 @@ final class Ranatec_Agent_Sync
         $products = self::catalogue_models();
         $out = [];
         $added = 0;
-        $posts = get_posts(['post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'date', 'order' => 'DESC', 'suppress_filters' => false]);
+        $posts = get_posts(['post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'date', 'order' => 'DESC', 'has_password' => false, 'suppress_filters' => false]);   // password-protected posts are private content
+        $i = 0;
         foreach ($posts as $post) {
+            if (++$i % 25 === 0) {
+                self::renew_lock();
+            }
             $slug = $post->post_name;
             if (isset($out[$slug])) {
                 continue; // locale copies share the slug
@@ -102,9 +269,11 @@ final class Ranatec_Agent_Sync
             $item['url'] = isset($item['url_status']) ? $item['urls']['en-GB'] : $item['urls']['en-US'];
             $out[$slug] = self::order_keys($item, ['id', 'title', 'seo_title', 'type', 'date_published', 'date_modified', 'summary', 'body', 'related_product_ids', 'image', 'url', 'urls']);
         }
-        if (!$out) {
+        if (!$out && !get_posts(['post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'has_password' => true, 'suppress_filters' => false])) {
+            // Nothing published at all usually means a broken query or a site problem: keep the last good file.
             throw new RuntimeException('No published posts found — refusing to write an empty news.json.');
         }
+        // (Published posts that are all password-protected: an empty list is correct — none of them is public.)
         $items = array_values($out);
         usort($items, function ($a, $b) {
             return strcmp((string) $b['date_published'], (string) $a['date_published']);
@@ -113,6 +282,7 @@ final class Ranatec_Agent_Sync
         $types = array_values(array_unique(array_column($items, 'type')));
         sort($types);
         self::write('news', ['meta' => self::meta('news', count($items), ['filters' => ['type', 'year', 'product', 'q'], 'types' => $types]), 'news' => $items]);
+        self::track_unpublished($existing, $out);
         return ['total' => count($items), 'added' => $added, 'removed' => $removed];
     }
 
@@ -128,7 +298,18 @@ final class Ranatec_Agent_Sync
         }
         $out = [];
         $added = 0;
-        foreach (wc_get_products(['status' => 'publish', 'limit' => -1]) as $wc) {
+        $protected = 0;
+        $wc_products = wc_get_products(['status' => 'publish', 'limit' => -1]);
+        self::renew_lock();
+        $i = 0;
+        foreach ($wc_products as $wc) {
+            if (++$i % 25 === 0) {
+                self::renew_lock();
+            }
+            if ($wc->get_post_password() !== '') {
+                $protected++;
+                continue;   // password-protected product: not public
+            }
             $slug = $wc->get_slug();
             $terms = wp_get_post_terms($wc->get_id(), 'product_cat', ['fields' => 'slugs']);
             $cats = is_wp_error($terms) ? [] : array_values(array_diff($terms, ['uncategorized']));
@@ -146,7 +327,7 @@ final class Ranatec_Agent_Sync
                     'description' => self::split_paragraphs($wc->get_description()),
                     'applications' => [], 'features' => [], 'specifications' => [], 'electrical_interfaces' => [],
                     'control_and_ordering' => [], 'technical_drawings_note' => null, 'optional_accessories' => [], 'datasheets' => [],
-                    'pricing' => ['model' => 'request-for-quote', 'public_price' => null, 'how_to_buy' => 'Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the checkout fields), never the website forms.'],
+                    'pricing' => ['model' => 'request-for-quote', 'public_price' => null, 'how_to_buy' => 'Request for quote. People add the product to the RFQ list on the product page ("Add to RFQ") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user\'s explicit consent; the website forms are intended for people.'],
                     'same_model_listings' => [],
                     'note' => 'Added automatically by WordPress sync; detailed specifications not yet captured — see the product page and datasheet.',
                 ];
@@ -168,19 +349,21 @@ final class Ranatec_Agent_Sync
             $created = $wc->get_date_created();
             $modified = $wc->get_date_modified();
             if ($created && empty($item['date_published'])) {
-                $item['date_published'] = $created->date('c');
+                $item['date_published'] = gmdate('c', $created->getTimestamp());   // WC_DateTime::date() prints local time labelled +00:00
             }
             if ($modified) {
-                $item['date_modified'] = $modified->date('c');
+                $item['date_modified'] = gmdate('c', $modified->getTimestamp());
             }
             $out[$slug] = $item;
         }
-        if (!$out) {
+        if (!$out && !$protected) {
+            // Nothing published at all usually means a broken query or a site problem: keep the last good file.
             throw new RuntimeException('No published products found — refusing to write an empty products.json.');
         }
         $items = array_values($out);
         $removed = count(array_diff(array_keys($existing), array_keys($out)));
         self::write('products', ['meta' => self::meta('products', count($items), ['filters' => ['category', 'domain', 'listing', 'q', 'model']]), 'products' => $items]);
+        self::track_unpublished($existing, $out);
 
         // keep category membership consistent
         $cats = Ranatec_Agent_API::load('categories');
@@ -243,8 +426,19 @@ final class Ranatec_Agent_Sync
             throw new RuntimeException("Could not encode {$name}.json");
         }
         $target = RANATEC_API_DATA . $name . '.json';
-        $tmp = $target . '.tmp';
-        if (file_put_contents($tmp, $json . "\n") === false || !rename($tmp, $target)) {
+        $tmp = $target . '.' . getmypid() . '-' . bin2hex(random_bytes(4)) . '.tmp';   // unique per run: never shared
+        if (file_put_contents($tmp, $json . "\n") === false) {
+            @unlink($tmp);
+            throw new RuntimeException("Could not write {$target} — check that the data/ directory is writable by PHP.");
+        }
+        try {
+            self::renew_lock();   // still ours? (and restarts the clock) — never replace a file after losing the lock
+        } catch (RuntimeException $e) {
+            @unlink($tmp);
+            throw $e;
+        }
+        if (!rename($tmp, $target)) {
+            @unlink($tmp);
             throw new RuntimeException("Could not write {$target} — check that the data/ directory is writable by PHP.");
         }
     }
@@ -385,6 +579,26 @@ final class Ranatec_Agent_Sync
         submit_button('Flush rewrite rules', 'secondary', 'submit', false);
         echo '</form>';
 
+        // Fast agent files
+        $st = Ranatec_Agent_Static_Files::status();
+        echo '<h2>Fast agent files</h2><p>llms.txt, llms-full.txt, ai.txt and the API catalogs are written to the web root so the web server serves them without starting WordPress. They are rewritten after every sync; each URL is checked after writing, and any file whose content or headers do not come back exactly right is removed again, so the plugin keeps serving it.</p>';
+        if (!empty($st['files'])) {
+            echo '<table class="widefat striped" style="max-width:720px"><tbody>';
+            foreach ($st['files'] as $rel => $f) {
+                echo '<tr><td><a href="' . esc_url(home_url('/' . $rel)) . '" target="_blank" rel="noopener"><code>/' . esc_html($rel) . '</code></a></td><td>' . ($f['state'] === 'static' ? '<span style="color:#008a20">static file ✓</span>' : ($f['state'] === 'site' ? '<strong>left untouched</strong> — ' : 'served by the plugin — ') . esc_html($f['reason'] ?? '')) . '</td></tr>';
+            }
+            echo '</tbody></table><p>Last written: ' . esc_html($st['time'] ?? '') . (!empty($st['rules_error']) ? ' · <strong>' . esc_html(implode('; ', $st['rules_error'])) . '</strong>' : '') . '</p>';
+        } elseif (($st['state'] ?? '') === 'off') {
+            echo '<p><strong>Switched off</strong> — the plugin serves these files.</p>';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('ranatec_api_static');
+        echo '<input type="hidden" name="action" value="ranatec_api_static" />';
+        submit_button('Rewrite static files now', 'secondary', 'submit', false);
+        echo '</form>';
+
+        Ranatec_Agent_Alt_Text::render_admin();
+
         echo '<h2>Agent submissions (contact enquiries and product quotes)</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('ranatec_api_settings');
         echo '<input type="hidden" name="action" value="ranatec_api_settings" />';
@@ -410,6 +624,14 @@ final class Ranatec_Agent_Sync
             echo '<h3>Product quote requests</h3><p><strong>WooCommerce not active</strong> — agent product quotes are refused (the agent is told to email info@ranatec.com).</p>';
         }
         echo '<p><label><input type="checkbox" name="notify_email" value="1" ' . (Ranatec_Agent_Contact::notify_enabled() ? 'checked' : '') . ' /> Also send a notification email to the recipient above</label></p>';
+        $copies = Ranatec_Agent_ARD::static_copies();
+        if ($copies) {
+            echo '<h3>Files uploaded to the web root by hand</h3><p>The web server serves these instead of the plugin:</p><ul>';
+            foreach ($copies as $path => $state) {
+                echo '<li><code>' . esc_html($path) . '</code> — ' . ($state === 'current' ? '<span style="color:#008a20">matches the plugin ✓</span>' : '<strong style="color:#b32d2e">older than the plugin — replace it with <code>web-root/' . esc_html($path) . '</code> from the package, or delete it</strong>') . '</li>';
+            }
+            echo '</ul>';
+        }
         $ard = Ranatec_Agent_ARD::summary();
         echo '<h3>Agentic Resource Discovery (ARD)</h3>';
         echo '<p><label><input type="checkbox" name="ard_enabled" value="1" ' . (Ranatec_Agent_ARD::enabled() ? 'checked' : '') . ' /> Publish the ARD manifest at <code>/.well-known/ard.json</code>, with <code>&lt;link rel="ard"&gt;</code> in page heads and an <code>Agentmap:</code> line in the virtual robots.txt</label></p>';
@@ -419,6 +641,11 @@ final class Ranatec_Agent_Sync
         } else {
             echo '<p><strong>No manifest in this build</strong> (ARD disabled in <code>ard.config.json</code>, or no resources to publish). Rebuild with <code>tools/release.sh</code> to generate one.</p>';
         }
+        echo '<h3>Fast agent files</h3><p><label><input type="checkbox" name="static_enabled" value="1" ' . (Ranatec_Agent_Static_Files::enabled() ? 'checked' : '') . ' /> Serve llms.txt, llms-full.txt, ai.txt and the API catalogs as static files from the web root (see “Fast agent files” above)</label></p>';
+        echo '<h3>WebMCP (tools for AI agents in the browser)</h3>';
+        echo '<p><label><input type="checkbox" name="webmcp_enabled" value="1" ' . (Ranatec_Agent_WebMCP::enabled() ? 'checked' : '') . ' /> Register read-only WebMCP tools on every page (search_ranatec, get_product, list_products, compare_products, get_company_info). They only read the catalogue; nothing can be submitted through them.</label></p>';
+        echo '<p>' . (Ranatec_Agent_WebMCP::active() ? '<span style="color:#008a20">On ✓</span> — script: <a href="' . esc_url(Ranatec_Agent_WebMCP::script_url()) . '" target="_blank" rel="noopener">webmcp.js</a>' : '<strong>Off</strong> — no script is added to pages.') . ' Chrome exposes WebMCP behind <code>chrome://flags/#enable-webmcp-testing</code> or in the WebMCP origin trial.</p>';
+        echo '<p><label>Chrome origin-trial token (optional): <input type="text" class="large-text code" name="webmcp_ot_token" value="' . esc_attr((string) get_option(Ranatec_Agent_WebMCP::OPTION_OT_TOKEN, '')) . '" placeholder="Paste the token for https://ranatec.com from the Chrome origin trials page" /></label></p>';
         submit_button('Save', 'secondary', 'submit', false);
         echo '</form></div>';
     }
@@ -427,7 +654,17 @@ final class Ranatec_Agent_Sync
     {
         self::guard('ranatec_api_sync');
         $r = self::run('manual');
-        $msg = $r['errors'] ? 'Sync finished with errors: ' . implode('; ', $r['errors']) : 'Sync complete.';
+        $msg = !empty($r['skipped']) ? 'Sync not started: ' . $r['skipped'] . '.' : ($r['errors'] ? 'Sync finished with errors: ' . implode('; ', $r['errors']) : 'Sync complete.');
+        wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode($msg), admin_url('tools.php?page=ranatec-agent-api')));
+        exit;
+    }
+
+    public static function handle_static()
+    {
+        self::guard('ranatec_api_static');
+        $s = Ranatec_Agent_Static_Files::publish();
+        $fast = isset($s['files']) ? count(array_filter($s['files'], function ($f) { return $f['state'] === 'static'; })) : 0;
+        $msg = ($s['state'] ?? '') === 'off' ? 'Static files are switched off; the plugin serves the agent files.' : "Static files rewritten: {$fast} of " . count(Ranatec_Agent_Static_Files::FILES) . ' served directly by the web server.';
         wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode($msg), admin_url('tools.php?page=ranatec-agent-api')));
         exit;
     }
@@ -437,6 +674,7 @@ final class Ranatec_Agent_Sync
         self::guard('ranatec_api_flush');
         Ranatec_Agent_API::add_rewrite_rules();
         flush_rewrite_rules();
+        Ranatec_Agent_API::purge_edge_cache();
         wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode('Rewrite rules flushed.'), admin_url('tools.php?page=ranatec-agent-api')));
         exit;
     }
@@ -465,6 +703,16 @@ final class Ranatec_Agent_Sync
         }
         update_option('ranatec_api_notify_email', empty($_POST['notify_email']) ? '0' : '1', false);
         update_option(Ranatec_Agent_ARD::OPTION_ENABLED, empty($_POST['ard_enabled']) ? '0' : '1', true);
+        update_option(Ranatec_Agent_WebMCP::OPTION_ENABLED, empty($_POST['webmcp_enabled']) ? '0' : '1', true);
+        $static_was = Ranatec_Agent_Static_Files::enabled();
+        update_option(Ranatec_Agent_Static_Files::OPTION_ENABLED, empty($_POST['static_enabled']) ? '0' : '1', false);
+        if ($static_was !== Ranatec_Agent_Static_Files::enabled()) {
+            Ranatec_Agent_Static_Files::publish();   // writes them, or removes them when switched off
+        }
+        if (isset($_POST['webmcp_ot_token'])) {
+            $t = preg_replace('#[^A-Za-z0-9+/=]#', '', (string) wp_unslash($_POST['webmcp_ot_token']));
+            update_option(Ranatec_Agent_WebMCP::OPTION_OT_TOKEN, $t, true);
+        }
         if (isset($_POST['quote_status'])) {
             update_option('ranatec_api_quote_status', sanitize_key(wp_unslash($_POST['quote_status'])), false);
         }
@@ -482,6 +730,7 @@ final class Ranatec_Agent_Sync
                 }
             }
         }
+        Ranatec_Agent_API::purge_edge_cache();   // switches change what the API, the /agent/ page and ARD serve
         wp_safe_redirect(add_query_arg('ranatec_msg', rawurlencode($msg), admin_url('tools.php?page=ranatec-agent-api')));
         exit;
     }

@@ -140,7 +140,7 @@ for p in d['products']:
         'datasheets': p['datasheets'],
         'image': p['image'],
         'pricing': {'model': 'request-for-quote', 'public_price': None,
-                    'how_to_buy': 'Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms.'},
+                    'how_to_buy': 'Request for quote. People add the product to the RFQ list on the product page ("Add to RFQ") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user\'s explicit consent; the website forms are intended for people.'},
         'url': p['url'],
         'urls': locale_urls(f'product/{slug}/'),
         'canonical_url': p['canonical'] or p['url'],
@@ -326,8 +326,8 @@ PAGE_PURPOSE = {'home': 'Homepage — product domains (filtering, shielding, swi
                 'wireless-test-automation': 'Solution page — wireless test automation',
                 'rf-shielded-enclosure': 'Solution page — RF shielded enclosures, customised shield boxes, FAQ',
                 'latest-news': 'News archive', 'shop': 'Full product listing (RFQ shop, no public prices)',
-                'request-quote': 'RFQ list / quote request', 'cookies-policy': 'Cookie policy',
-                'cart': 'RFQ cart (transactional — not for indexing)', 'checkout': 'Checkout (transactional)', 'my-account': 'Customer account (login)'}
+                'cookies-policy': 'Cookie policy',
+                'cart': 'Products added with “Add to RFQ” on product pages, submitted through the quote checkout; replaced /request-quote/ in December 2026 (transactional, not for search indexing)', 'checkout': 'Checkout (transactional)', 'my-account': 'Customer account (login)'}
 LOCAL_SLUG = {'cart': {'en-GB': 'basket', 'en-CA': 'shopping-cart'}}
 pages = []
 for x in sorted(page_docs, key=lambda x: list(PAGE_PURPOSE).index(x['slug']) if x['slug'] in PAGE_PURPOSE else 99):
@@ -340,7 +340,7 @@ for slug in ('cart', 'checkout', 'my-account'):
     urls = locale_urls(slug + '/')
     for loc, alt in LOCAL_SLUG.get(slug, {}).items():
         urls[loc] = f"{SITE}/{loc.lower()}/{alt}/"
-    pages.append({'id': slug, 'title': slug.replace('-', ' ').title(), 'purpose': PAGE_PURPOSE[slug], 'meta_description': None, 'urls': urls,
+    pages.append({'id': slug, 'title': 'Quote list (RFQ)' if slug == 'cart' else slug.replace('-', ' ').title(), 'purpose': PAGE_PURPOSE[slug], 'meta_description': None, 'urls': urls,
                   'transactional': True, 'date_modified': None})
 
 json.dump({'products': products, 'categories': categories, 'news': news, 'pages': pages},
@@ -373,7 +373,7 @@ company = {
         'certifications': [{'name': 'ISO 9001:2015', 'certificate_pdf': 'https://ranatec.com/wp-content/uploads/2025/04/2460-Ranatec-AB-en.pdf'}],
         'experience': 'Over 30 years of experience in RF and microwave applications (per the About Us page meta description).',
         'headquarters': {'street_address': 'Falkenbergsgatan 3', 'postal_code': '412 85', 'city': 'Gothenburg', 'country': 'Sweden', 'country_code': 'SE'},
-        'contact': {'email': 'info@ranatec.com', 'phone': '+46 31 706 16 60', 'contact_page': locale_urls('contact-us/'), 'quote_page': locale_urls('request-quote/')},
+        'contact': {'email': 'info@ranatec.com', 'phone': '+46 31 706 16 60', 'contact_page': locale_urls('contact-us/'), 'quote_page': {'en-US': SITE + '/cart/', 'en-GB': SITE + '/en-gb/basket/', 'en-CA': SITE + '/en-ca/shopping-cart/'}},
         'sales_model': 'B2B, request-for-quote. Products are added to an RFQ list on ranatec.com; no public prices are shown.',
         'product_domains': domains,
         'industries_served': ['Mobile devices and handsets', 'Cellular infrastructure / base stations', 'Semiconductors (wireless chipsets)', 'Test houses and certification institutes', 'Internet service providers / network operators', 'Radar systems', 'Automotive (multimedia and connectivity testing)', 'Law enforcement / digital forensics', 'Radio astronomy (SKAO signal-processing hardware via Qamcom)'],
@@ -392,7 +392,7 @@ company = {
             {'name': 'Leslie Johnsen', 'role': 'Public Relations', 'email': 'leslie.johnsen@ranatec.com', 'phone': '+47 4145 8043', 'source': 'https://ranatec.com/ranatec-launches-16-channel-rf-attenuator-box/', 'source_date': '2025-05-06'},
         ],
         'named_contacts_note': 'ranatec.com has no team page. These people are named as contacts in Ranatec press releases (2024–2025). For quotes and general enquiries use info@ranatec.com.',
-        'leadership_note': 'Current leadership is not published on ranatec.com. Magnus Kilian was appointed CEO on 2019-10-01 and is last named as CEO in site news on 2023-03-16; treat this as historical and do not state who the current CEO is.',
+        'leadership_note': 'Current leadership is not published on ranatec.com. Magnus Kilian was appointed CEO on 2019-10-01 and is last named as CEO in site news on 2023-03-16; this is historical information, and the current CEO is not stated on the site.',
         'social': {'linkedin': 'https://www.linkedin.com/company/ranatec-ab/', 'x_twitter': 'https://twitter.com/ranatec1'},
         'founded': 1991,
         'founded_source': 'https://career.ranatec.com/jobs',
@@ -454,7 +454,7 @@ faq = [
     {'q': 'Where can an RF shielded enclosure be used?', 'a': 'RF shielded enclosures are used for testing automotive multimedia, mobile telephones, base station transceivers, cellular networking, wireless semiconductors and WLAN/Bluetooth/ZigBee/WiMax devices.', 'source': SITE + '/rf-shielded-enclosure/'},
     {'q': 'What is an RF shielded test enclosure?', 'a': 'Any enclosure with shielding properties that prevents interference from different radio frequency bands when testing products — RF shield boxes, RF shield cabinets and RF shield rooms.', 'source': SITE + '/rf-shielded-enclosure/'},
     {'q': 'What are the advantages of RF test equipment from Ranatec?', 'a': 'Quality, performance and usability. All Ranatec RF test and measurement equipment is designed, engineered and manufactured by Ranatec in Sweden. Ranatec is ISO 9001:2015 certified.', 'source': SITE + '/'},
-    {'q': 'How do I buy Ranatec products or get a price?', 'a': 'Ranatec sells business-to-business on a request-for-quote basis; no public prices are listed. Add products to the RFQ list on ranatec.com and submit it, email info@ranatec.com, call +46 31 706 16 60, or — for AI agents, with the user\'s explicit consent — use ONLY the MCP server tool request_quote for product quotes (same fields as the quote checkout) or submit_inquiry for other enquiries (see https://ranatec.com/agent/#submit-a-lead). AI agents must not fill in the website forms.', 'source': SITE + '/request-quote/'},
+    {'q': 'How do I buy Ranatec products or get a price?', 'a': 'Ranatec sells business-to-business on a request-for-quote basis; no public prices are listed. Add products to the RFQ list on ranatec.com (“Add to RFQ”) and submit the quote list at https://ranatec.com/cart/, email info@ranatec.com, call +46 31 706 16 60, or, for AI agents with the user\'s explicit consent, through the MCP server: request_quote for product quotes (same fields as the quote checkout) and submit_inquiry for other enquiries (see https://ranatec.com/agent/#submit-a-lead). The website forms are intended for people and protected by reCAPTCHA.', 'source': SITE + '/cart/'},
     {'q': 'Does Ranatec make custom products?', 'a': 'Yes. Ranatec offers standard and customised RF test equipment — including customised RF shield boxes and customised RF switch/test automation systems — built on a modular mechanical and electrical platform, for both small and large customisation projects.', 'source': SITE + '/'},
     {'q': 'Which tunable band reject filter covers 5G NR and Wi-Fi 7 up to 8 GHz?', 'a': 'The RI 268 Tunable Band Reject Filter covers 600–8000 MHz with combined 5 MHz and 160 MHz reject bandwidths, 1 kHz centre-frequency resolution and 35 dB reject depth; it targets 2G/3G/4G/5G, Wi-Fi 4/5/6/6E/7 and Bluetooth testing (3GPP TS 136 521-1, TS 138 521-1, IEEE 802.11). The optional RI 4278 Frequency Extension Box extends the pass bands to 40 GHz.', 'source': SITE + '/product/tunable-band-reject-filter-ri-268/'},
     {'q': 'What is the difference between a tunable band reject filter and a tunable notch filter?', 'a': 'See Ranatec\'s article "Tunable bandreject filters compared to tunable notch filters" (2025-02-05).', 'source': SITE + '/tunable-bandreject-filters-compared-to-tunable-notch-filters/'},

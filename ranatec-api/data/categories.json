@@ -2,8 +2,8 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/categories.json",
     "endpoint": "categories",
-    "version": "1.2.4",
-    "last_updated": "2026-10-06",
+    "version": "1.5.5",
+    "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",
     "locales": [
@@ -461,7 +461,8 @@
         "en-CA": "https://ranatec.com/en-ca/shop/"
       },
       "legacy_urls_redirecting_here": [],
-      "api_url": "https://ranatec.com/agent/v1/products.json?category=accessories"
+      "api_url": "https://ranatec.com/agent/v1/products.json?category=accessories",
+      "additional_listing_ids": []
     }
   ]
 }

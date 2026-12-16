@@ -9,7 +9,12 @@ def soup(u):
     p = os.path.join(BASE, 'html', umap[u] + '.html')
     if not os.path.exists(p) or os.path.getsize(p) == 0:
         return None
-    return BeautifulSoup(open(p, encoding='utf-8'), 'html.parser')
+    s = BeautifulSoup(open(p, encoding='utf-8'), 'html.parser')
+    # Site-wide calls to action are not product content (Dec 2026: "Technical question or custom setup?
+    # Ask an engineer" on every product page and the homepage, linking to the contact form).
+    for el in s.select('.ranatec-ask-engineer-link'):
+        el.decompose()
+    return s
 
 def meta(s, key):
     m = s.find('meta', attrs={'property': key}) or s.find('meta', attrs={'name': key})
@@ -146,7 +151,9 @@ nav_dedup = list(dict.fromkeys(nav))
 # ---------- categories ----------
 categories = []
 for u in urls:
-    if '/product-category/' not in u:
+    # The sitemaps list category pages in all three locales (identical content). Read the en-US page only — the
+    # locale URLs are rebuilt by build_data.py — and skip WooCommerce's default "Uncategorized" category.
+    if '/product-category/' not in u or locale_of(u) != 'en-US' or '/product-category/uncategorized' in u:
         continue
     s = soup(u)
     if not s:

@@ -2,8 +2,8 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/products.json",
     "endpoint": "products",
-    "version": "1.2.4",
-    "last_updated": "2026-10-06",
+    "version": "1.5.5",
+    "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",
     "locales": [
@@ -104,7 +104,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-260/",
       "urls": {
@@ -214,7 +214,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-261/",
       "urls": {
@@ -324,7 +324,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-262/",
       "urls": {
@@ -376,7 +376,7 @@
         "1 kHz center frequency resolution",
         "25 ppm frequency stability",
         "100 MHz reject bandwidth as standard *",
-        "35 dB band reject depth as standard *",
+        "25 dB band reject depth as standard *",
         "Filter characteristics can be selected in runtime **",
         "19”, 3 U rack mountable",
         "Remote control via LAN",
@@ -432,13 +432,13 @@
         "Frequency Extension Box RI 4273"
       ],
       "datasheets": [
-        "https://ranatec.com/wp-content/uploads/2026/07/RI-263-Datasheet-rev.-D-1.pdf"
+        "https://ranatec.com/wp-content/uploads/2026/07/RI-263-Datasheet-rev.-E.pdf"
       ],
       "image": "https://ranatec.com/wp-content/uploads/2026/07/Main-image_Menu_Product-page_Cart_etc._Ranatec-RI-263-Tunable-Band-Reject-Filter_front-scaled.webp",
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-263/",
       "urls": {
@@ -448,7 +448,7 @@
       },
       "canonical_url": "https://ranatec.com/product/tunable-band-reject-filter-ri-263/",
       "date_published": "2026-07-08T11:23:42+00:00",
-      "date_modified": "2026-09-11T06:03:29+00:00",
+      "date_modified": "2026-11-25T10:21:48+00:00",
       "same_model_listings": [],
       "configurator": {
         "how_it_works": "On the product page, \"Configure and Add to RFQ\" lets you choose how many of each option to include per unit.",
@@ -536,7 +536,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-264/",
       "urls": {
@@ -660,7 +660,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-266/",
       "urls": {
@@ -786,7 +786,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-reject-filter-ri-268/",
       "urls": {
@@ -894,7 +894,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-pass-filter-ri-281/",
       "urls": {
@@ -991,7 +991,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/tunable-band-pass-filter-ri-282/",
       "urls": {
@@ -1096,7 +1096,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/butler-matrix-ri-3041/",
       "urls": {
@@ -1220,7 +1220,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/butler-matrix-ri-3101/",
       "urls": {
@@ -1361,7 +1361,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-box-rf2025/",
       "urls": {
@@ -1484,7 +1484,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-box-rf2026/",
       "urls": {
@@ -1596,7 +1596,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-box-rf2034/",
       "urls": {
@@ -1716,7 +1716,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-box-rf2035/",
       "urls": {
@@ -1834,7 +1834,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-box-rf2036/",
       "urls": {
@@ -1949,7 +1949,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/digital-attenuator-ri-4410/",
       "urls": {
@@ -2007,7 +2007,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/customized-rf-switch-systems/",
       "urls": {
@@ -2165,7 +2165,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/solid-state-switch-box-rf2018b/",
       "urls": {
@@ -2304,7 +2304,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/switch-box-rf2020b/",
       "urls": {
@@ -2429,7 +2429,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/switch-box-rf2022b/",
       "urls": {
@@ -2562,7 +2562,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/switch-box-rf2037/",
       "urls": {
@@ -2673,7 +2673,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/switch-box-rf2038/",
       "urls": {
@@ -2834,7 +2834,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/solid-state-switch-ri-2441/",
       "urls": {
@@ -2873,7 +2873,8 @@
         "Switch mode: DP8T USB/I2C controlled, terminated",
         "USB driver DLL available for download",
         "0.1 – 4.8 GHz RF frequency range",
-        "Insertion loss < 4.8 dB up to 3 GHz • Isolation > 70 dB",
+        "Insertion loss < 4.8 dB up to 3 GHz",
+        "Isolation > 70 dB",
         "+26 dBm maximum input power",
         "USB bus-powered when controlled via USB",
         "Flexible supply voltage via I2C interface: 4.7-15 VDC",
@@ -3022,7 +3023,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/solid-state-switch-ri-2582/",
       "urls": {
@@ -3032,7 +3033,7 @@
       },
       "canonical_url": "https://ranatec.com/product/solid-state-switch-ri-2582/",
       "date_published": "2026-07-08T11:32:11+00:00",
-      "date_modified": "2026-09-11T05:58:12+00:00",
+      "date_modified": "2026-10-07T06:09:47+00:00",
       "same_model_listings": [],
       "configurator": null
     },
@@ -3210,7 +3211,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/solid-state-switch-ri-2583/",
       "urls": {
@@ -3251,7 +3252,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/customized-rf-shield-box/",
       "urls": {
@@ -3360,7 +3361,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/shield-box-ri-181/",
       "urls": {
@@ -3550,7 +3551,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/shield-box-ri-187/",
       "urls": {
@@ -3741,7 +3742,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/shield-box-ri-188/",
       "urls": {
@@ -3934,7 +3935,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/shield-box-ri-189/",
       "urls": {
@@ -4129,7 +4130,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/forensic-rf-box-ri-198/",
       "urls": {
@@ -4276,11 +4277,11 @@
       "datasheets": [
         "https://ranatec.com/wp-content/uploads/2026/07/Datasheet-RI-4170-rev.A.pdf"
       ],
-      "image": "https://ranatec.com/wp-content/uploads/2026/07/Ranatec-RI-4170-USB-2.0-Feedthrough-Filter-for-fabric-mount-1-1030x773.png",
+      "image": "https://ranatec.com/wp-content/uploads/2026/07/Ranatec-RI-4170-USB-2.0-Feedthrough-Filter-for-fabric-mount-1.png",
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4170/",
       "urls": {
@@ -4322,7 +4323,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4171/",
       "urls": {
@@ -4404,7 +4405,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4182/",
       "urls": {
@@ -4488,7 +4489,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4184/",
       "urls": {
@@ -4571,7 +4572,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4185/",
       "urls": {
@@ -4636,7 +4637,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4188/",
       "urls": {
@@ -4718,7 +4719,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4192/",
       "urls": {
@@ -4799,7 +4800,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4193/",
       "urls": {
@@ -4879,7 +4880,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4194/",
       "urls": {
@@ -4961,7 +4962,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4199/",
       "urls": {
@@ -5038,7 +5039,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4201/",
       "urls": {
@@ -5128,7 +5129,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4205/",
       "urls": {
@@ -5218,7 +5219,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4206/",
       "urls": {
@@ -5288,7 +5289,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/optical-fiber-feedthru-ri-4196/",
       "urls": {
@@ -5298,7 +5299,7 @@
       },
       "canonical_url": "https://ranatec.com/product/optical-fiber-feedthru-ri-4196/",
       "date_published": "2026-07-08T11:55:58+00:00",
-      "date_modified": "2026-09-11T05:50:01+00:00",
+      "date_modified": "2026-12-01T08:49:50+00:00",
       "same_model_listings": [
         "optical-fiber-feedthrough-ri-4196"
       ],
@@ -5368,7 +5369,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/emi-ventilation-panel-ri-4901/",
       "urls": {
@@ -5448,7 +5449,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/emi-ventilation-panel-ri-4905/",
       "urls": {
@@ -5525,7 +5526,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/emi-ventilation-panel-ri-4910/",
       "urls": {
@@ -5559,11 +5560,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/switch-box-2/",
       "urls": {
@@ -5602,7 +5603,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/110-230-vac-feedthru-filter-ri-4195/",
       "urls": {
@@ -5641,7 +5642,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/dual-usb-2-0-feedthru-filter-ri-4184/",
       "urls": {
@@ -5682,11 +5683,11 @@
       "datasheets": [
         "https://ranatec.com/wp-content/uploads/2026/07/Datasheet-RI-4197-Rev-C.pdf"
       ],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/feedthrough-filter-ri-4197/",
       "urls": {
@@ -5725,11 +5726,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/filtered-terminal-block-ri-4198/",
       "urls": {
@@ -5770,7 +5771,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/hdmi-feedthru-filter-ri-4193/",
       "urls": {
@@ -5811,7 +5812,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/lan-1-gbps-feedthru-filter-ri-4182/",
       "urls": {
@@ -5852,7 +5853,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/lan-10-gbps-feedthru-filter-ri-4194/",
       "urls": {
@@ -5928,7 +5929,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/optical-fiber-feedthrough-ri-4196/",
       "urls": {
@@ -5969,7 +5970,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri-4170/",
       "urls": {
@@ -6006,11 +6007,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri-4205-110-230-vac-feedthru-filter/",
       "urls": {
@@ -6051,7 +6052,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/usb-3-0-feedthru-filter-ri-4192/",
       "urls": {
@@ -6092,7 +6093,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/usb-3-2-c-20-gbps-feedthru-filter-ri-4199/",
       "urls": {
@@ -6129,11 +6130,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4270/",
       "urls": {
@@ -6168,11 +6169,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4271/",
       "urls": {
@@ -6207,11 +6208,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4272/",
       "urls": {
@@ -6246,11 +6247,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4273/",
       "urls": {
@@ -6285,11 +6286,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4274/",
       "urls": {
@@ -6324,11 +6325,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4276/",
       "urls": {
@@ -6374,7 +6375,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/frequency-extension-box-ri-4278/",
       "urls": {
@@ -6411,11 +6412,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/mounting-brackets-ri-3041-07/",
       "urls": {
@@ -6452,11 +6453,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/mounting-brackets-ri-3101-16/",
       "urls": {
@@ -6495,7 +6496,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/option-rf-absorption-foam-inside-box/",
       "urls": {
@@ -6530,11 +6531,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/rf-absorption-foam-inside-box/",
       "urls": {
@@ -6569,11 +6570,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri-181-11-internal-shielding-wall/",
       "urls": {
@@ -6608,11 +6609,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri-4197/",
       "urls": {
@@ -6649,11 +6650,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri-4198/",
       "urls": {
@@ -6690,11 +6691,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri181-13-dc-feedthru-emi-filter/",
       "urls": {
@@ -6729,11 +6730,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri181-14-smaf-smaf-bulkhead-connector/",
       "urls": {
@@ -6770,11 +6771,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri181-15-rf-absorption-foam-inside-box-2u/",
       "urls": {
@@ -6809,11 +6810,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri187-15-rf-absorption-foam-inside-box-4u/",
       "urls": {
@@ -6848,11 +6849,11 @@
       "technical_drawings_note": null,
       "optional_accessories": [],
       "datasheets": [],
-      "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
+      "image": null,
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/ri188-15-rf-absorption-foam-inside-box-6u/",
       "urls": {
@@ -6891,7 +6892,7 @@
       "pricing": {
         "model": "request-for-quote",
         "public_price": null,
-        "how_to_buy": "Humans: add to the RFQ list on the product page and submit. AI agents: use ONLY the MCP tool request_quote (product id or model number + the same fields as the quote checkout), never the website forms."
+        "how_to_buy": "Request for quote. People add the product to the RFQ list on the product page (\"Add to RFQ\") and submit the quote list (ranatec.com/cart/). AI agents can request a quote through the MCP server tool request_quote (product id or model number + the same fields as the quote checkout), with the user's explicit consent; the website forms are intended for people."
       },
       "url": "https://ranatec.com/product/smaf-bulkhead-connector-ri-181-14/",
       "urls": {

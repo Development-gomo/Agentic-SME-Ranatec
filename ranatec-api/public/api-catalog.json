@@ -3,10 +3,10 @@
   "description": "All machine-readable resources published for ranatec.com: agent page, llms.txt, ai.txt, REST API (/agent/v1), OpenAPI, MCP server, sitemap and robots.txt.",
   "image": "https://ranatec.com/wp-content/uploads/2021/02/logo_ranatec_black_gradient_promise.svg",
   "url": "https://ranatec.com/api-catalog.json",
-  "created": "2026-10-06",
-  "modified": "2026-10-06",
+  "created": "2026-12-07",
+  "modified": "2026-12-07",
   "specificationVersion": "0.16",
-  "X-package-version": "1.2.4",
+  "X-package-version": "1.5.5",
   "tags": [
     "RF test equipment",
     "test and measurement",
@@ -68,6 +68,20 @@
       "properties": [],
       "tags": [
         "policy"
+      ]
+    },
+    {
+      "name": "ARD manifest",
+      "description": "Agentic Resource Discovery manifest (ARD v0.91): lists the MCP server and the Agent API.",
+      "baseURL": "https://ranatec.com/.well-known/ard.json",
+      "humanURL": "https://ranatec.com/agent/",
+      "X-format": "application/json",
+      "X-contentType": "ard-manifest",
+      "X-purpose": "Agent discovery",
+      "properties": [],
+      "tags": [
+        "discovery",
+        "ard"
       ]
     },
     {
@@ -313,9 +327,9 @@
     },
     {
       "name": "Request a quote",
-      "description": "Human RFQ page — products are added to an RFQ list and submitted.",
-      "baseURL": "https://ranatec.com/request-quote/",
-      "humanURL": "https://ranatec.com/request-quote/",
+      "description": "Human quote list (RFQ) — products are added with “Add to RFQ” on product pages, then the list is submitted through the quote checkout.",
+      "baseURL": "https://ranatec.com/cart/",
+      "humanURL": "https://ranatec.com/cart/",
       "X-format": "text/html",
       "X-contentType": "contact-page",
       "X-purpose": "Sales contact",
@@ -323,12 +337,12 @@
         {
           "type": "X-locale",
           "locale": "en-GB",
-          "url": "https://ranatec.com/en-gb/request-quote/"
+          "url": "https://ranatec.com/en-gb/basket/"
         },
         {
           "type": "X-locale",
           "locale": "en-CA",
-          "url": "https://ranatec.com/en-ca/request-quote/"
+          "url": "https://ranatec.com/en-ca/shopping-cart/"
         }
       ],
       "tags": [
@@ -397,6 +411,7 @@
     "mcp_server": "https://agentic-mcp-sme-ranatec.onrender.com/mcp",
     "api_catalog": "https://ranatec.com/api-catalog.json",
     "well_known_api_catalog": "https://ranatec.com/.well-known/api-catalog",
-    "sitemap": "https://ranatec.com/sitemap_index.xml"
+    "sitemap": "https://ranatec.com/sitemap_index.xml",
+    "ard_manifest": "https://ranatec.com/.well-known/ard.json"
   }
 }

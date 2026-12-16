@@ -2,8 +2,8 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/pages.json",
     "endpoint": "pages",
-    "version": "1.2.4",
-    "last_updated": "2026-10-06",
+    "version": "1.5.5",
+    "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",
     "locales": [
@@ -12,12 +12,12 @@
       "en-CA"
     ],
     "locale_note": "ranatec.com publishes the same English content in three regional variants: en-US (default, https://ranatec.com/), en-GB (/en-gb/) and en-CA (/en-ca/). Content is identical; each entity lists all three URLs.",
-    "count": 12
+    "count": 11
   },
   "pages": [
     {
       "id": "home",
-      "title": "RF Test & Measurement Equipment Manufacturer",
+      "title": "RF Test & Measurement Equipment",
       "purpose": "Homepage — product domains (filtering, shielding, switching, automation), featured products, FAQ",
       "meta_description": "Ranatec supplies unique RF test and measurement equipment for niche RF and microwave applications. Visit our website to explore our range of products.",
       "urls": {
@@ -25,7 +25,7 @@
         "en-GB": "https://ranatec.com/en-gb/",
         "en-CA": "https://ranatec.com/en-ca/"
       },
-      "date_modified": "2026-10-01"
+      "date_modified": "2026-12-03"
     },
     {
       "id": "about-us",
@@ -49,7 +49,7 @@
         "en-GB": "https://ranatec.com/en-gb/contact-us/",
         "en-CA": "https://ranatec.com/en-ca/contact-us/"
       },
-      "date_modified": "2026-07-16"
+      "date_modified": "2026-10-07"
     },
     {
       "id": "wireless-test-automation",
@@ -73,7 +73,7 @@
         "en-GB": "https://ranatec.com/en-gb/rf-shielded-enclosure/",
         "en-CA": "https://ranatec.com/en-ca/rf-shielded-enclosure/"
       },
-      "date_modified": "2026-09-18"
+      "date_modified": "2026-10-12"
     },
     {
       "id": "latest-news",
@@ -97,19 +97,7 @@
         "en-GB": "https://ranatec.com/en-gb/shop/",
         "en-CA": "https://ranatec.com/en-ca/shop/"
       },
-      "date_modified": "2026-09-11"
-    },
-    {
-      "id": "request-quote",
-      "title": "Request a Quote",
-      "purpose": "RFQ list / quote request",
-      "meta_description": "Request a quote from Ranatec for RF and microwave test equipment, shield boxes, switch systems and custom signal conditioning solutions.",
-      "urls": {
-        "en-US": "https://ranatec.com/request-quote/",
-        "en-GB": "https://ranatec.com/en-gb/request-quote/",
-        "en-CA": "https://ranatec.com/en-ca/request-quote/"
-      },
-      "date_modified": "2026-09-11"
+      "date_modified": "2026-11-27"
     },
     {
       "id": "cookies-policy",
@@ -125,8 +113,8 @@
     },
     {
       "id": "cart",
-      "title": "Cart",
-      "purpose": "RFQ cart (transactional — not for indexing)",
+      "title": "Quote list (RFQ)",
+      "purpose": "Products added with “Add to RFQ” on product pages, submitted through the quote checkout; replaced /request-quote/ in December 2026 (transactional, not for search indexing)",
       "meta_description": null,
       "urls": {
         "en-US": "https://ranatec.com/cart/",

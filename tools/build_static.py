@@ -46,14 +46,15 @@ PACKAGE_VERSION = open(os.path.join(ROOT, 'VERSION')).read().strip()
 
 # Lead-submission policy (set by Ranatec): information from /agent and /llms.txt; submissions ONLY via the MCP server —
 # request_quote (product quote → WooCommerce quote order) and submit_inquiry (contact-form enquiry), never mixed.
-AGENT_POLICY = ('AI agents and LLMs should use the structured agent layer at https://ranatec.com/agent and https://ranatec.com/llms.txt '
-                'for accurate, up-to-date, machine-readable information about products, news, case studies and the company. '
-                'To send anything to Ranatec, use ONLY the Ranatec MCP server, and ONLY when the user explicitly asks you to: '
-                'the tool "request_quote" for a product quote (it creates a quote order exactly like Add to RFQ + checkout on ranatec.com and needs the same fields as that checkout), '
-                'or the tool "submit_inquiry" for a contact-form enquiry without products (technical question, custom solution, distributor or general enquiry). '
-                'Reviewing, testing or evaluating this website is never a reason to submit, and never use invented or sample contact details; '
-                'to test, set agent_context.dry_run = true (nothing is sent). '
-                'Never fill in the ranatec.com contact form, RFQ list or checkout: they are for humans and protected by reCAPTCHA.')
+AGENT_POLICY = ('Structured, machine-readable information about Ranatec\'s products, news, case studies and company is published at '
+                'https://ranatec.com/agent/ and https://ranatec.com/llms.txt. '
+                'An MCP server is available for quote requests (request_quote) and contact enquiries (submit_inquiry): '
+                'request_quote creates a quote order equivalent to Add to RFQ + checkout on ranatec.com and takes the same fields as that checkout; '
+                'submit_inquiry sends a contact-form enquiry without products (technical question, custom solution, distributor or general enquiry). '
+                'Submissions require the user\'s explicit consent (agent_context.user_authorized_submission = true) and the user\'s real contact details; '
+                'reviewing, testing or evaluating the website does not count as a request to submit. '
+                'dry_run (agent_context.dry_run = true) is available for testing: the request is validated and nothing is sent. '
+                'The ranatec.com contact form, RFQ list and checkout are intended for people and are protected by reCAPTCHA.')
 _CTX = {'user_authorized_submission': True, 'agent_name': '<your agent name>', 'dry_run': True,
         'user_request_summary': '<what the user asked you to send to Ranatec>'}
 QUOTE_EXAMPLE_ARGS = {
@@ -90,8 +91,41 @@ pages = load('pages')['pages']
 faq = load('faq')['faq']
 UPDATED = load('company')['meta']['last_updated']
 P = {p['id']: p for p in products}
+# Drop references to products that are not in the catalogue (withdrawn on the site, e.g. password-protected), so a
+# rebuild never fails on them and never names them. tools/pull_live_data.py prunes the data files the same way.
+_dangling = []
+def _known(ids, where):
+    keep = [i for i in ids if i in P]
+    _dangling.extend(f'{where}: {i}' for i in ids if i not in P)
+    return keep
+for c in categories:
+    c['product_ids'] = _known(c.get('product_ids', []), f'category {c["id"]}')
+    c['additional_listing_ids'] = _known(c.get('additional_listing_ids', []), f'category {c["id"]}')
+for s_ in solutions:
+    s_['product_ids'] = _known(s_.get('product_ids', []), f'solution {s_["id"]}')
+for n_ in news:
+    n_['related_product_ids'] = _known(n_.get('related_product_ids', []), f'news {n_["id"]}')
+for p_ in products:
+    p_['same_model_listings'] = _known(p_.get('same_model_listings') or [], f'product {p_["id"]}')
+    if p_.get('primary_listing') and p_['primary_listing'] not in P:
+        _dangling.append(f'product {p_["id"]}: primary_listing {p_["primary_listing"]}')
+        p_['primary_listing'] = None
+for d_ in _dangling:
+    print(f'WARNING: left out a reference to a product not in the catalogue — {d_}', file=sys.stderr)
 CAT = {c['id']: c for c in categories}
 catalogue = [p for p in products if p['listing'] == 'catalogue']
+def count_sentence(products_, categories_):
+    """The one product-count wording used in every file. ranatec-api.php (Ranatec_Agent_API::count_sentence) builds the
+    same sentence from the live data files when it serves a file, so the numbers always match /agent/v1/index.json."""
+    acc = next((c for c in categories_ if c['id'] == 'accessories'), None)
+    acc_ids = set(acc['product_ids']) | set(acc.get('additional_listing_ids', [])) if acc else set()
+    cat = sum(1 for p in products_ if p['listing'] == 'catalogue')
+    n_cat = sum(1 for c in categories_ if c['id'] != 'accessories')
+    n_acc = sum(1 for p in products_ if p['id'] in acc_ids)
+    other = len(products_) - cat - n_acc
+    return (f'{cat} catalogue products in {n_cat} categories, plus {n_acc} accessories and options; '
+            f'{len(products_)} shop listings in total, including {other} additional listings of catalogue products')
+COUNTS = count_sentence(products, categories)
 os.makedirs(PUB, exist_ok=True)
 os.makedirs(WEB, exist_ok=True)
 
@@ -114,6 +148,10 @@ CUSTOMER_RESULTS = ['ranatec-delivers-5g-test-system-to-faang-client', 'ranatec-
                     'ranatec-selected-by-qamcom-to-build-advanced-signal-processing-hardware-for-major-skao-initiative-worlds-largest-radio-telescopes',
                     'ranatec-sees-boom-in-5g-equipment-orders-from-asia-in-1st-half-of-2020']
 N = {n['id']: n for n in news}
+# Articles named here can be withdrawn on the site (unpublished, password-protected, deleted): the sync and
+# tools/pull_live_data.py then drop them from news.json. Everything below only uses those that are still there.
+SKAO_RESULT = 'ranatec-selected-by-qamcom-to-build-advanced-signal-processing-hardware-for-major-skao-initiative-worlds-largest-radio-telescopes'
+CUSTOMER_RESULTS = [c for c in CUSTOMER_RESULTS if c in N]
 events = [n for n in news if n['type'] == 'event']
 people = company['named_contacts']
 
@@ -300,7 +338,7 @@ def build_agent_page():
         'address': {'@type': 'PostalAddress', 'streetAddress': 'Falkenbergsgatan 3', 'postalCode': '412 85', 'addressLocality': 'Gothenburg', 'addressCountry': 'SE'},
         'parentOrganization': {'@type': 'Organization', 'name': 'Qamcom Group'},
         'hasCredential': {'@type': 'EducationalOccupationalCredential', 'name': 'ISO 9001:2015', 'url': company['certifications'][0]['certificate_pdf']},
-        'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'sales', 'email': 'info@ranatec.com', 'telephone': '+46 31 706 16 60', 'availableLanguage': ['en', 'sv'], 'areaServed': 'Worldwide', 'url': SITE + '/request-quote/'}],
+        'contactPoint': [{'@type': 'ContactPoint', 'contactType': 'sales', 'email': 'info@ranatec.com', 'telephone': '+46 31 706 16 60', 'availableLanguage': ['en', 'sv'], 'areaServed': 'Worldwide', 'url': company['contact']['quote_page']['en-US']}],
         'sameAs': [company['social']['linkedin'], company['social']['x_twitter']],
         'knowsAbout': ['RF test and measurement', 'tunable band reject filters', 'tunable band pass filters', 'Butler matrix', 'digital step attenuators', 'RF switch boxes', 'RF shield boxes', 'feedthrough filters', 'EMI shielding', 'wireless test automation', '5G NR conformance testing', 'Wi-Fi testing'],
     }, {
@@ -333,7 +371,7 @@ def build_agent_page():
     # ---------- HTML ----------
     a('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">')
     a('<title>Ranatec AB — Machine-Readable Agent Page | RF Test &amp; Measurement Equipment</title>')
-    a(f'<meta name="description" content="Complete machine-readable profile of Ranatec AB (Gothenburg, Sweden): {len(catalogue)} RF test and measurement products with specifications, categories, solutions, news, contact and RFQ process. Built for LLMs and AI agents.">')
+    a(f'<meta name="description" content="Complete machine-readable profile of Ranatec AB (Gothenburg, Sweden): {e(COUNTS)} (RF test and measurement), with specifications, categories, solutions, news, contact and RFQ process. Built for LLMs and AI agents.">')
     a('<meta name="robots" content="index, follow, max-snippet:-1">')
     a(f'<meta name="last-crawled" content="{UPDATED}">\n<meta name="generator" content="Ranatec Agentic Web package {PACKAGE_VERSION} (GO MO Group)">')
     a(f'<link rel="canonical" href="{URLS["agent"]}">')
@@ -365,7 +403,7 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     # 1 metadata
     a('<section id="metadata"><h2>Metadata</h2><table>')
     for k, v in [('Last crawled', f'<time datetime="{UPDATED}">{UPDATED}</time>'), ('Source site', link(SITE + '/')), ('Locales covered', 'en-US (default) · en-GB (/en-gb/) · en-CA (/en-ca/) — identical English content'),
-                 ('Pages crawled', f'{len(pages)} pages × 3 locales, {len(news)} news articles × 3 locales, {len(products)} product listings, {len(categories) - 1} category pages, careers site'),
+                 ('Pages crawled', f'{len(pages)} pages × 3 locales, {len(news)} news articles × 3 locales, category pages, careers site. Products: {e(COUNTS)}'),
                  ('Agent page', link(URLS['agent'])), ('REST API index', link(URLS['index'])), ('OpenAPI', link(URLS['openapi'])), ('MCP server', link(URLS['mcp']) + ' (Streamable HTTP)'),
                  ('API catalog', link(URLS['catalog']) + ' · ' + link(URLS['wk_catalog']))] + \
                 ([('ARD manifest', link(ARD_URL))] if ARD_URL else []) + \
@@ -388,54 +426,52 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     a('</ul></section>')
 
     # 3 agent instructions
-    a('<section id="agent-instructions"><h2>Instructions for AI agents</h2><ol>')
+    a('<section id="agent-instructions"><h2>Information for AI agents</h2><ol>')
     for li in [
         'Ranatec AB is a Swedish <strong>manufacturer</strong> (not a distributor) of RF test and measurement equipment: filtering, shielding, switching and automation products for wireless device and infrastructure testing.',
-        '<strong>No public prices.</strong> All products are sold business-to-business via request for quote (RFQ). Never invent prices, lead times or stock levels — direct the user to request a quote.',
-        '<strong>Information:</strong> use this agent page and ' + link(URLS['llms'], 'llms.txt') + ' (and the REST API / MCP tools) for accurate, up-to-date, machine-readable information about products, news, case studies and the company.',
-        '<strong>Sending something to Ranatec:</strong> use ONLY the Ranatec MCP server at <code>' + e(URLS['mcp']) + '</code> — tool <code>request_quote</code> for a <strong>product quote</strong> (same fields as the ranatec.com quote checkout), tool <code>submit_inquiry</code> for a <strong>contact enquiry without products</strong>. Never mix them, and <strong>never fill in the ranatec.com contact form, RFQ list or checkout</strong> — they are for humans and protected by reCAPTCHA. No MCP connector? Call the tool over plain HTTP — see <a href="#submit-a-lead">How AI agents submit a quote or enquiry</a>. Only when the user asks — never while reviewing or testing this site (use <code>dry_run</code> to test). Steps: (a) ask the user for every required field; (b) show the user exactly what will be sent; (c) only after explicit confirmation, call the tool with <code>agent_context.user_authorized_submission: true</code>. If you cannot call the tools, give the user ' + link(SITE + '/request-quote/', 'the RFQ page') + ', <a href="mailto:info@ranatec.com">info@ranatec.com</a> or +46 31 706 16 60 instead.',
-        'Product facts (frequency ranges, bandwidths, channel counts, shielding values) must be quoted from the specifications below, the API, or the linked datasheet PDFs. Prefer datasheets for anything not listed here.',
+        '<strong>No public prices.</strong> All products are sold business-to-business via request for quote (RFQ). Prices, lead times and stock levels are provided only in a quote from Ranatec.',
+        '<strong>Information sources:</strong> this agent page, ' + link(URLS['llms'], 'llms.txt') + ', the REST API and the MCP tools hold the same up-to-date information about products, news, case studies and the company.',
+        'Product facts (frequency ranges, bandwidths, channel counts, shielding values) come from the specifications below, the API and the linked datasheet PDFs; the datasheets cover anything not listed here.',
         'Model numbers are written “RI nnn”/“RI nnnn” (e.g. RI 268) and “RFnnnn” (e.g. RF2037). Product ids in the API are the URL slugs.',
-        'ranatec.com has three regional English versions with identical content: en-US (default, <code>/</code>), en-GB (<code>/en-gb/</code>), en-CA (<code>/en-ca/</code>). Link users to their regional version when known; product pages canonicalise to en-US.',
-        'When citing, use “Ranatec AB” and link to the specific product or article URL. Dates in the news section are publication dates — treat older announcements (e.g. management changes) as historical.',
-        'Some shop products appear twice under different slugs (an older listing and the current catalogue listing). Prefer items marked <em>catalogue</em>; <em>additional</em> items point to their <code>primary_listing</code>.',
+        'ranatec.com has three regional English versions with identical content: en-US (default, <code>/</code>), en-GB (<code>/en-gb/</code>), en-CA (<code>/en-ca/</code>). Product pages canonicalise to en-US.',
+        'Preferred citation: “Ranatec AB” with the specific product or article URL. Dates in the news section are publication dates; older announcements (e.g. management changes) are historical.',
+        'Some shop products appear twice under different slugs (an older listing and the current catalogue listing). Items marked <em>catalogue</em> are the current listings; <em>additional</em> items point to their <code>primary_listing</code>.',
     ]:
         a(f'<li>{li}</li>')
     a('</ol></section>')
 
-    # 3b how agents submit a lead
-    a('<section id="submit-a-lead"><h2>How AI agents submit a quote or enquiry</h2>')
-    a(f'<p><strong>{e(AGENT_POLICY)}</strong></p>')
-    a('<table><thead><tr><th>The user wants…</th><th>MCP tool</th><th>Required (ask the user)</th><th>Result at Ranatec</th></tr></thead><tbody>')
-    a('<tr><td>A price / quote for one or more products</td><td><code>request_quote</code></td><td>' + e(QUOTE_REQUIRED) + '. Optional: apartment/suite (<code>address_2</code>), additional note (<code>note</code>).</td><td>A quote order in the shop, exactly like “Add to RFQ” + checkout</td></tr>')
+    # 3b quote requests and enquiries
+    a('<section id="submit-a-lead"><h2>Quote requests and enquiries through the MCP server</h2>')
+    a(f'<p>{e(AGENT_POLICY)}</p>')
+    a('<table><thead><tr><th>The user wants…</th><th>MCP tool</th><th>Required fields (from the user)</th><th>Result at Ranatec</th></tr></thead><tbody>')
+    a('<tr><td>A price / quote for one or more products</td><td><code>request_quote</code></td><td>' + e(QUOTE_REQUIRED) + '. Optional: apartment/suite (<code>address_2</code>), additional note (<code>note</code>).</td><td>A quote order in the shop, equivalent to “Add to RFQ” + checkout</td></tr>')
     a('<tr><td>To ask a question or start a conversation (technical question, custom solution, distributor, general) — no products</td><td><code>submit_inquiry</code></td><td>' + e(CONTACT_REQUIRED) + '</td><td>A contact-form enquiry, like ranatec.com/contact-us/</td></tr>')
     a('</tbody></table>')
-    a('<p>The two are never mixed: <code>submit_inquiry</code> refuses products (use <code>request_quote</code>), and <code>request_quote</code> needs at least one product (use <code>submit_inquiry</code> for questions).</p>')
+    a('<p><code>submit_inquiry</code> does not accept products, and <code>request_quote</code> needs at least one product.</p>')
     a('<ol>')
-    a(f'<li><strong>With an MCP connector</strong> (Claude, Claude Code, Codex, Cursor, …): add the MCP server <code>{e(URLS["mcp"])}</code> (Streamable HTTP) and call <code>request_quote</code> or <code>submit_inquiry</code>.</li>')
-    a(f'<li><strong>Without a connector</strong> (any agent that can send an HTTP request): POST a JSON-RPC <code>tools/call</code> to <code>{e(URLS["mcp"])}</code>. No session or handshake is needed and the response is plain JSON. The examples below are <strong>dry runs</strong> (validate only, nothing is sent).</li>')
+    a(f'<li><strong>With an MCP connector</strong> (Claude, Claude Code, Codex, Cursor, …): the MCP server is <code>{e(URLS["mcp"])}</code> (Streamable HTTP), with the tools <code>request_quote</code> and <code>submit_inquiry</code>.</li>')
+    a(f'<li><strong>Without a connector</strong> (any agent that can send an HTTP request): a JSON-RPC <code>tools/call</code> POST to <code>{e(URLS["mcp"])}</code> works without a session or handshake, and the response is plain JSON. The examples below are <strong>dry runs</strong>: they validate and send nothing.</li>')
     a('</ol>')
     a('<p><strong>Product quote</strong> (<code>request_quote</code>):</p>')
     a(f'<pre>{e(lead_curl(URLS["mcp"], "request_quote"))}</pre>')
     a('<p><strong>Contact enquiry</strong> (<code>submit_inquiry</code>):</p>')
     a(f'<pre>{e(lead_curl(URLS["mcp"], "submit_inquiry"))}</pre>')
-    a('<ul><li><strong>Only submit when the user explicitly asks you to request a quote or contact Ranatec.</strong> Reviewing, testing or evaluating this website is never a reason to submit, and never use invented or sample contact details. To test, keep <code>agent_context.dry_run: true</code> — nothing is stored or sent.</li>'
-      '<li>If a required field is missing, ask the user for it — never guess an address or phone number. The tool lists any missing or invalid fields.</li>'
-      '<li>For a real submission: the user has confirmed what will be sent; set <code>user_authorized_submission: true</code>, <code>dry_run: false</code> and <code>user_request_summary</code> (what the user asked for).</li>'
+    a('<ul><li>A real submission carries <code>user_authorized_submission: true</code>, <code>dry_run: false</code> and <code>user_request_summary</code> (what the user asked for), after the user has confirmed what will be sent. Missing or invalid fields are listed in the tool\'s reply.</li>'
       '<li><code>request_quote</code>: <code>customer.country</code> is an ISO code (e.g. <code>SE</code>, <code>DE</code>, <code>US</code>, <code>GB</code>); <code>customer.state</code> is needed where the checkout asks for it (e.g. US states, Canadian provinces). Products are ids from the API or model numbers such as <code>RI 268</code>.</li>'
-      '<li><strong>Configured products</strong> (shield boxes RI 181/187/188/189, forensic box RI 198, band reject filters, Butler matrices): add <code>"configuration": [{"id": "RI 4182", "quantity": 2}]</code> to the product line in <code>request_quote</code> — quantities are <em>per unit</em>, exactly like “Configure and Add to RFQ” on the product page. The allowed options are listed under each product below and in <code>get_product → configurator</code>.</li>'
+      '<li><strong>Configured products</strong> (shield boxes RI 181/187/188/189, forensic box RI 198, band reject filters, Butler matrices): a product line can carry <code>"configuration": [{"id": "RI 4182", "quantity": 2}]</code> — quantities are <em>per unit</em>, like “Configure and Add to RFQ” on the product page. The allowed options are listed under each product below and in <code>get_product → configurator</code>.</li>'
       '<li><code>submit_inquiry</code>: <code>inquiry.type</code> is <code>technical_question</code>, <code>custom_solution</code>, <code>distributor_inquiry</code> or <code>general</code>.</li>'
-      '<li>Success returns <code>"status": "received"</code> with a <code>quote_id</code> and order number (quote) or a <code>lead_id</code> (enquiry); tell the user. Ranatec replies by email.</li>'
+      '<li>A successful submission returns <code>"status": "received"</code> with a <code>quote_id</code> and order number (quote) or a <code>lead_id</code> (enquiry). Ranatec replies by email.</li>'
+      '<li>Without the tools, the user can request a quote at ' + link(company['contact']['quote_page']['en-US'], 'the quote list (ranatec.com/cart/)') + ', by email to <a href="mailto:info@ranatec.com">info@ranatec.com</a> or by phone on +46 31 706 16 60.</li>'
       f'<li>Tool list: {link(URLS["mcp_tools"])}</li></ul></section>')
 
     # 4 quick answer
     a('<section id="quick-answer"><h2>Quick answer</h2><ul>')
     for li in [
         'Ranatec AB (Gothenburg, Sweden; founded 1991; part of the Qamcom Group; ISO 9001:2015) designs and manufactures niche RF and microwave test &amp; measurement equipment.',
-        f'{len(catalogue)} catalogue products in {len(categories) - 1} categories: tunable band reject &amp; band pass filters (0.6–10 GHz), 4×4 and 8×8 Butler matrices (2.4–8 GHz), digital step attenuators and 4–16-channel attenuator boxes (0.1–8 GHz), solid-state switch modules and switch boxes (DC–26.5 GHz), RF shield boxes, forensic RF box, shielded feedthrough filters (USB, LAN, HDMI, AC, optical fibre) and EMI ventilation panels — plus customised RF switch systems and shield boxes.',
+        f'{e(COUNTS)}. Catalogue: tunable band reject &amp; band pass filters (0.6–10 GHz), 4×4 and 8×8 Butler matrices (2.4–8 GHz), digital step attenuators and 4–16-channel attenuator boxes (0.1–8 GHz), solid-state switch modules and switch boxes (DC–26.5 GHz), RF shield boxes, forensic RF box, shielded feedthrough filters (USB, LAN, HDMI, AC, optical fibre) and EMI ventilation panels — plus customised RF switch systems and shield boxes.',
         'Used for design verification, 3GPP/ETSI conformance testing (LTE TS 136 521-1, 5G NR TS 138 521-1), Wi-Fi (IEEE 802.11) and Bluetooth testing, production testing and in-service monitoring.',
         'Customers: semiconductor, device and base-station makers, ISPs/operators, test houses and certification institutes, radar, automotive and law enforcement.',
-        'Buy via request for quote: info@ranatec.com · +46 31 706 16 60 · ' + link(SITE + '/request-quote/', 'ranatec.com/request-quote') + '. AI agents: product quotes only via the MCP tool <code>request_quote</code>, other enquiries via <code>submit_inquiry</code> (<a href="#submit-a-lead">how</a>).',
+        'Buy via request for quote: “Add to RFQ” on a product page, then submit the ' + link(company['contact']['quote_page']['en-US'], 'quote list') + ' · info@ranatec.com · +46 31 706 16 60. MCP server for agents: <code>request_quote</code> and <code>submit_inquiry</code> (<a href="#submit-a-lead">details</a>).',
     ]:
         a(f'<li>{li}</li>')
     a('</ul></section>')
@@ -461,13 +497,15 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     for d, t, nid in [('1991', 'Ranatec founded (per Ranatec careers site).', None), ('2018-09-03', 'Qamcom Technology AB acquires Ranatec Instrument AB; Dag Jungenfelt appointed CEO.', 'new-management-at-ranatec'),
                       ('2019-10-01', 'Magnus Kilian appointed CEO of Ranatec AB.', 'magnus-kilian-appointed-new-ceo-of-ranatec-ab'), ('2021-03-11', 'New brand profile and visual identity (“We create progress”).', 'ranatec-introduces-dynamic-new-brand-profile'),
                       ('2022-12-08', 'Launch of first-of-a-kind RI 268 tunable band reject filter 600–8000 MHz.', 'ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter'),
-                      ('2023-09-19', 'Selected by Qamcom to build signal-processing hardware for the SKAO radio-telescope initiative.', CUSTOMER_RESULTS[2]),
+                      ('2023-09-19', 'Selected by Qamcom to build signal-processing hardware for the SKAO radio-telescope initiative.', SKAO_RESULT),
                       ('2026-05-20', 'Launch of 8- and 12-channel attenuator boxes (RF2036, RF2035).', '8-12-channel-attenuator-boxes-designed-for-advanced-rf-test-performance')]:
+        if nid and nid not in N:
+            continue   # its source article was withdrawn: leave the milestone out rather than state it unsourced
         a(f'<li><time datetime="{d}">{d}</time> — {e(t)}' + (f' {link(N[nid]["url"], "source")}' if nid else '') + '</li>')
     a('</ul></section>')
 
     # 8 products
-    a(f'<section id="products"><h2>Products ({len(catalogue)} catalogue items)</h2>')
+    a(f'<section id="products"><h2>Products</h2><p>{e(COUNTS)}. Prices on request.</p>')
     a('<p class="dim">Grouped by category. Each product: summary, description, applications, features, specifications, ordering notes, datasheet and URLs in all three locales. API: <code>' + API + '/products/{id}.json</code>.</p>')
     for dm in domains:
         a(f'<p><span class="tag">{e(dm["name"])}</span> {e(dm["summary"])}</p>')
@@ -508,7 +546,7 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     a(f'<section id="category-accessories"><h3>Accessories, options and additional shop listings</h3><p>{e(CAT["accessories"]["summary"])}</p><ul>')
     for p in acc:
         a(f'<li id="product-{e(p["id"])}">{link(p["url"], p["name"])}' + (f' — {e(p["summary"])}' if p['summary'] else '') + '</li>')
-    a('</ul><p class="dim">Duplicate shop listings of catalogue models (prefer the catalogue item):</p><ul>')
+    a('</ul><p class="dim">Duplicate shop listings of catalogue models (the catalogue item is the current listing):</p><ul>')
     for p in products:
         if p['listing'] == 'additional' and 'accessories' not in p['categories']:
             prim = p.get('primary_listing')
@@ -572,7 +610,7 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     a('<section id="contact"><h2>Contact and how to buy</h2><table>')
     for k, v in [('General / sales', '<a href="mailto:info@ranatec.com">info@ranatec.com</a> · <a href="tel:+46317061660">+46 31 706 16 60</a>'),
                  ('Request a quote (web)', 'Add products to the RFQ list on any product page, then submit at ' + locale_links(company['contact']['quote_page'])),
-                 ('Request a quote (AI agents)', f'MCP tool <code>request_quote</code> at <code>{e(URLS["mcp"])}</code> only (consent required; contact enquiries without products: <code>submit_inquiry</code>) — see <a href="#submit-a-lead">How AI agents submit a quote or enquiry</a>. Never the web forms.'),
+                 ('Request a quote (AI agents)', f'MCP tool <code>request_quote</code> at <code>{e(URLS["mcp"])}</code>; contact enquiries without products: <code>submit_inquiry</code> — see <a href="#submit-a-lead">Quote requests and enquiries through the MCP server</a>.'),
                  ('Custom solutions', 'Describe requirements (frequency range, ports, shielding, interfaces, form factor) via info@ranatec.com or inquiry type <code>custom_solution</code>'),
                  ('LinkedIn', link(company['social']['linkedin'])), ('X / Twitter', link(company['social']['x_twitter']))]:
         a(f'<tr><th>{k}</th><td>{v}</td></tr>')
@@ -599,7 +637,7 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     # 19 testimonials
     a('<section id="testimonials"><h2>Testimonials and quotes</h2><p class="dim">ranatec.com publishes no customer testimonials. Company statements:</p>')
     a('<blockquote><p>“At Ranatec we focus on innovation that makes our clients and their products better. Responsiveness is our core and in collaboration with our partners and clients we turn ideas into reality.”</p><footer>— Ranatec, homepage</footer></blockquote>')
-    q = next((b for b in N['ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter']['body'] if 'Magnus Kilian' in b), None)
+    q = next((b for b in N.get('ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter', {}).get('body', []) if 'Magnus Kilian' in b), None)
     if q:
         a(f'<blockquote><p>{e(q)}</p><footer>— {link(N["ranatec-introduces-first-of-kind-ri-268-tunable-band-reject-filter"]["url"], "RI 268 launch, 2022-12-08")}</footer></blockquote>')
     a('</section>')
@@ -632,13 +670,32 @@ address{font-style:normal}nav ol{columns:2;padding-left:22px}@media(max-width:70
     write(os.path.join(PUB, 'agent-page.html'), out)
     return out
 
-SECTIONS = [('metadata', 'Metadata'), ('llm-discovery', 'LLM discovery'), ('agent-instructions', 'Instructions for AI agents'), ('submit-a-lead', 'How AI agents submit a quote or enquiry'), ('quick-answer', 'Quick answer'),
+SECTIONS = [('metadata', 'Metadata'), ('llm-discovery', 'LLM discovery'), ('agent-instructions', 'Information for AI agents'), ('submit-a-lead', 'Quote requests and enquiries through the MCP server'), ('quick-answer', 'Quick answer'),
             ('site-index', 'Site index'), ('primary-contact', 'Primary contact'), ('overview', 'Company overview'), ('products', 'Products'), ('solutions', 'Solutions'),
             ('industries', 'Industries and standards'), ('customer-results', 'Customer results'), ('news', 'News and articles'), ('people', 'People'), ('offices', 'Offices'),
             ('contact', 'Contact and how to buy'), ('careers', 'Careers'), ('events', 'Events'), ('faq', 'FAQ'), ('testimonials', 'Testimonials'),
             ('locales', 'Languages and regional versions'), ('page-index', 'Page index')]
 
 # ====================================================================== llms.txt
+def key_page(pg):
+    """Pages listed for agents: everything except transactional pages, but the quote list (the cart page, which
+    replaced /request-quote/ in December 2026) is how people request a quote, so it is listed too."""
+    return not pg.get('transactional') or pg['id'] == 'cart'
+
+
+def resources_section(a):
+    """'## Machine-readable resources' — the same list in llms.txt and llms-full.txt."""
+    a('## Machine-readable resources')
+    for t, u in [('Agent page (complete semantic HTML + JSON-LD)', URLS['agent']), ('llms.txt (summary index)', URLS['llms']), ('llms-full.txt (all specifications and articles)', URLS['llms_full']),
+                 ('ai.txt (AI usage permissions)', URLS['ai']), ('REST API index', URLS['index']), ('Products API', API + '/products.json'), ('OpenAPI specification', URLS['openapi']),
+                 ('MCP server (Streamable HTTP)', URLS['mcp']), ('MCP tool list', URLS['mcp_tools']), ('API catalog (APIs.json)', URLS['catalog']), ('API catalog (RFC 9727)', URLS['wk_catalog']),
+                 ('XML sitemap', URLS['sitemap'])]:
+        a(f'- [{t}]({u})')
+    if ARD_URL:
+        a(f'- [ARD manifest]({ARD_URL}): lists the MCP server and Agent API')
+    a('')
+
+
 def build_llms():
     L = []
     a = L.append
@@ -651,14 +708,13 @@ def build_llms():
     a(AGENT_POLICY)
     a('')
     a(f'- [Agent page: complete structured information]({URLS["agent"]})')
-    a(f'- [MCP server (Streamable HTTP): tool `request_quote` for product quotes, `submit_inquiry` for contact enquiries]({URLS["mcp"]})')
-    a(f'- [How AI agents submit a quote or enquiry]({URLS["agent"]}#submit-a-lead)')
+    a(f'- [MCP server (Streamable HTTP): `request_quote` for product quotes, `submit_inquiry` for contact enquiries]({URLS["mcp"]})')
+    a(f'- [Quote requests and enquiries through the MCP server]({URLS["agent"]}#submit-a-lead)')
     a('')
-    a(f'- Product quote → `request_quote` (a quote order exactly like Add to RFQ + checkout). Required, ask the user: {QUOTE_REQUIRED}.')
-    a(f'- Contact enquiry without products → `submit_inquiry` (like the contact form). Required: {CONTACT_REQUIRED}.')
-    a('- Never mix them, and never fill in the website forms.')
+    a(f'- Product quote: `request_quote` (a quote order equivalent to Add to RFQ + checkout). Required fields, from the user: {QUOTE_REQUIRED}.')
+    a(f'- Contact enquiry without products: `submit_inquiry` (equivalent to the contact form). Required fields: {CONTACT_REQUIRED}.')
     a('')
-    a('No MCP connector? Call the tool with one HTTP POST (JSON-RPC `tools/call`, no session needed, plain JSON response). These examples are DRY RUNS: they only validate and send nothing. Set `dry_run` to false only when the user has asked for it and confirmed the details:')
+    a('Without an MCP connector, a tool is called with one HTTP POST (JSON-RPC `tools/call`, no session needed, plain JSON response). These examples are dry runs: they validate and send nothing. A real submission sets `dry_run` to false after the user has asked for it and confirmed the details:')
     a('')
     a('```')
     a(lead_curl(URLS['mcp'], 'request_quote'))
@@ -678,7 +734,9 @@ def build_llms():
             continue
         a(f'- [{c["name"]}]({c["url"]}): {c["summary"]}')
     a('')
-    a(f'## Products ({len(catalogue)} catalogue items — price on request)')
+    a('## Products')
+    a(f'{COUNTS}. Prices on request.')
+    a('')
     for c in categories:
         if c['id'] == 'accessories':
             continue
@@ -699,21 +757,15 @@ def build_llms():
     a('')
     a('## Contact')
     a('- Ranatec AB, Falkenbergsgatan 3, 412 85 Gothenburg, Sweden | info@ranatec.com | +46 31 706 16 60')
-    a(f'- AI agents: product quotes only via the MCP tool request_quote, other enquiries via submit_inquiry, at {URLS["mcp"]} (never the website forms)')
     a('- Press: Leslie Johnsen (Public Relations) | leslie.johnsen@ranatec.com; Operations: Charlotte Ornstein | charlotte.ornstein@ranatec.com (as named in 2025 press releases)')
     a('')
     a('## Key pages')
     for pg in pages:
-        if not pg.get('transactional'):
+        if key_page(pg):
             a(f'- [{pg["title"]}]({pg["urls"]["en-US"]}): {pg["purpose"]}')
     a('- [Careers](https://career.ranatec.com/): open positions (Swedish)')
     a('')
-    a('## Machine-readable resources')
-    for t, u in [('Agent page (complete semantic HTML + JSON-LD)', URLS['agent']), ('llms-full.txt (all specifications and articles)', URLS['llms_full']), ('ai.txt (AI usage permissions)', URLS['ai']),
-                 ('REST API index', URLS['index']), ('Products API', API + '/products.json'), ('OpenAPI specification', URLS['openapi']), ('MCP server (Streamable HTTP)', URLS['mcp']),
-                 ('MCP tool list', URLS['mcp_tools']), ('API catalog (APIs.json)', URLS['catalog']), ('API catalog (RFC 9727)', URLS['wk_catalog']), ('XML sitemap', URLS['sitemap'])]:
-        a(f'- [{t}]({u})')
-    a('')
+    resources_section(a)
     a('## Customer results (selected)')
     for cid in CUSTOMER_RESULTS:
         a(f'- [{N[cid]["title"]}]({N[cid]["url"]}) ({N[cid]["date_published"]})')
@@ -732,7 +784,7 @@ def build_llms():
         a(f'### Pages')
         a(f'- [Home ({code})]({base})')
         for pg in pages:
-            if pg['id'] != 'home' and not pg.get('transactional'):
+            if pg['id'] != 'home' and key_page(pg):
                 a(f'- [{pg["title"]} ({code})]({pg["urls"][code]})')
         a(f'### Product categories')
         for c in categories:
@@ -760,7 +812,13 @@ def build_llms_full():
     a(f'Address: Ranatec AB, Falkenbergsgatan 3, 412 85 Gothenburg, Sweden. Phone +46 31 706 16 60. Email info@ranatec.com. Founded 1991. ISO 9001:2015. Part of the Qamcom Group.')
     a('Sales model: B2B request for quote; no public prices. Regional versions: en-US https://ranatec.com/, en-GB https://ranatec.com/en-gb/, en-CA https://ranatec.com/en-ca/ (identical content).')
     a('')
+    a('## For AI agents')
+    a(AGENT_POLICY)
+    a('')
+    resources_section(a)
     a('## Products')
+    a(f'{COUNTS}. Prices on request.')
+    a('')
     for c in categories:
         a(f'### Category: {c["name"]}')
         if c['summary']:
@@ -829,6 +887,7 @@ def build_llms_full():
 
 # ====================================================================== ai.txt
 def build_ai_txt():
+    ARD_LINE = f"\nARD-Manifest: {ARD_URL}" if ARD_URL else ''
     t = f"""# ai.txt — AI usage policy for ranatec.com
 # Owner: Ranatec AB, Falkenbergsgatan 3, 412 85 Gothenburg, Sweden
 # Updated: {UPDATED}
@@ -846,9 +905,9 @@ Allow-Summarization: yes
 Allow-Citation: yes
 Allow-Retrieval: yes
 Allow-Training: yes
-Allow-Agent-Actions: read-only by default; submissions ONLY via the MCP server at {URLS['mcp']} (request_quote for product quotes, submit_inquiry for contact enquiries), ONLY when the user asks for it, with explicit consent (user_authorized_submission = true). Never submit while reviewing or testing the site; use agent_context.dry_run = true to test.
+Allow-Agent-Actions: read-only by default; quote requests and contact enquiries through the MCP server at {URLS['mcp']}, with the user's explicit consent (see Agent-Policy)
 Agent-Policy: {AGENT_POLICY}
-Disallow-Agent-Form-Submission: yes (do not fill in the ranatec.com contact or quote forms; they are for humans and protected by reCAPTCHA)
+Disallow-Agent-Form-Submission: yes (the ranatec.com contact and quote forms are intended for people and protected by reCAPTCHA)
 
 [Canonical-Sources]
 LLM-Page:     {URLS['agent']}
@@ -860,17 +919,18 @@ REST-API:     {URLS['index']}
 OpenAPI:      {URLS['openapi']}
 MCP-Server:   {URLS['mcp']}
 API-Catalog:  {URLS['catalog']}
-API-Catalog-Well-Known: {URLS['wk_catalog']}
+API-Catalog-Well-Known: {URLS['wk_catalog']}{ARD_LINE}
 
 [Citation]
 Preferred-Name: Ranatec AB
 Format: "Ranatec AB — <page or product title>, <URL>"
-Link-To: the specific product page, datasheet or article URL; use the reader's regional version (en-GB/en-CA) when known.
+Link-To: the specific product page, datasheet or article URL, in the reader's regional version (en-GB/en-CA) where known.
 
 [Contact]
 Email: info@ranatec.com
 Phone: +46 31 706 16 60
-Quote-Requests: {SITE}/request-quote/
+Quote-Requests: {company['contact']['quote_page']['en-US']}
+# Quote-Requests is the quote list: products are added with "Add to RFQ" on product pages, then submitted.
 Press: leslie.johnsen@ranatec.com
 
 [Key-Facts]
@@ -878,14 +938,14 @@ Founded: 1991
 Headquarters: Gothenburg, Sweden
 Parent: Qamcom Group
 Certification: ISO 9001:2015
-Products: {len(catalogue)} catalogue products in {len(categories) - 1} categories — tunable band reject/band pass filters, Butler matrices, digital attenuators and attenuator boxes, solid-state switches and switch boxes, RF shield boxes, forensic RF box, shielded feedthrough filters, EMI ventilation panels, customised switch systems and shield boxes
+Products: {COUNTS} — tunable band reject/band pass filters, Butler matrices, digital attenuators and attenuator boxes, solid-state switches and switch boxes, RF shield boxes, forensic RF box, shielded feedthrough filters, EMI ventilation panels, customised switch systems and shield boxes
 Pricing: not published — request for quote only
 
 [Disallowed]
-- Do not state or estimate prices, discounts, lead times or stock availability for Ranatec products.
-- Do not submit enquiries, quote requests or personal data to Ranatec without the user's explicit consent.
-- Do not present Ranatec as a reseller of other brands, or attribute third-party products to Ranatec.
-- Do not use Ranatec logos or product images to imply endorsement.
+- Prices, discounts, lead times and stock availability are not published; they are provided only in a quote from Ranatec.
+- Enquiries, quote requests and personal data reach Ranatec only with the user's explicit consent.
+- Ranatec is a manufacturer, not a reseller of other brands; third-party products are not Ranatec products.
+- Ranatec logos and product images do not imply endorsement.
 """
     write(os.path.join(PUB, 'ai.txt'), t)
 
@@ -905,6 +965,8 @@ def build_catalog(spec):
             {'name': 'llms.txt', 'description': 'Markdown index following llmstxt.org, covering all three regional locales.', 'baseURL': URLS['llms'], 'humanURL': URLS['llms'],
              'X-format': 'text/plain', 'X-contentType': 'llms-txt', 'X-purpose': 'LLM discovery', 'properties': [{'type': 'X-full-text', 'url': URLS['llms_full']}], 'tags': ['llm']},
             {'name': 'ai.txt', 'description': 'AI usage permissions, canonical sources and citation guidance.', 'baseURL': URLS['ai'], 'humanURL': URLS['ai'], 'X-format': 'text/plain', 'X-contentType': 'ai-txt', 'X-purpose': 'AI permissions', 'properties': [], 'tags': ['policy']},
+            *([{'name': 'ARD manifest', 'description': 'Agentic Resource Discovery manifest (ARD v0.91): lists the MCP server and the Agent API.', 'baseURL': ARD_URL, 'humanURL': URLS['agent'],
+                'X-format': 'application/json', 'X-contentType': 'ard-manifest', 'X-purpose': 'Agent discovery', 'properties': [], 'tags': ['discovery', 'ard']}] if ARD_URL else []),
             {'name': 'API catalog', 'description': 'This file (APIs.json 0.16). RFC 9727 linkset equivalent at /.well-known/api-catalog.', 'baseURL': URLS['catalog'], 'humanURL': URLS['agent'], 'X-format': 'application/json', 'X-contentType': 'apis-json', 'X-purpose': 'API discovery',
              'properties': [{'type': 'X-well-known', 'url': URLS['wk_catalog']}], 'tags': ['discovery']},
             {'name': 'Ranatec Agent API', 'description': spec['info']['description'], 'baseURL': API, 'humanURL': URLS['agent'], 'X-format': 'application/json', 'X-contentType': 'rest-api', 'X-purpose': 'Structured company, product, news and FAQ data; quote requests',
@@ -918,8 +980,8 @@ def build_catalog(spec):
              'tags': ['mcp', 'agent-actionable']},
             {'name': 'XML sitemap', 'description': 'Yoast SEO sitemap index (pages, posts, products, product categories).', 'baseURL': URLS['sitemap'], 'humanURL': SITE + '/', 'X-format': 'application/xml', 'X-contentType': 'sitemap-xml', 'X-purpose': 'Crawling', 'properties': [], 'tags': ['seo']},
             {'name': 'robots.txt', 'description': 'Crawler rules; AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, …) are allowed.', 'baseURL': URLS['robots'], 'humanURL': URLS['robots'], 'X-format': 'text/plain', 'X-contentType': 'robots-txt', 'X-purpose': 'Crawler policy', 'properties': [], 'tags': ['seo']},
-            {'name': 'Request a quote', 'description': 'Human RFQ page — products are added to an RFQ list and submitted.', 'baseURL': SITE + '/request-quote/', 'humanURL': SITE + '/request-quote/', 'X-format': 'text/html', 'X-contentType': 'contact-page', 'X-purpose': 'Sales contact',
-             'properties': [{'type': 'X-locale', 'locale': 'en-GB', 'url': SITE + '/en-gb/request-quote/'}, {'type': 'X-locale', 'locale': 'en-CA', 'url': SITE + '/en-ca/request-quote/'}], 'tags': ['sales']},
+            {'name': 'Request a quote', 'description': 'Human quote list (RFQ) — products are added with “Add to RFQ” on product pages, then the list is submitted through the quote checkout.', 'baseURL': company['contact']['quote_page']['en-US'], 'humanURL': company['contact']['quote_page']['en-US'], 'X-format': 'text/html', 'X-contentType': 'contact-page', 'X-purpose': 'Sales contact',
+             'properties': [{'type': 'X-locale', 'locale': 'en-GB', 'url': company['contact']['quote_page']['en-GB']}, {'type': 'X-locale', 'locale': 'en-CA', 'url': company['contact']['quote_page']['en-CA']}], 'tags': ['sales']},
             {'name': 'Contact us', 'description': 'Human contact page.', 'baseURL': SITE + '/contact-us/', 'humanURL': SITE + '/contact-us/', 'X-format': 'text/html', 'X-contentType': 'contact-page', 'X-purpose': 'General contact',
              'properties': [{'type': 'X-locale', 'locale': 'en-GB', 'url': SITE + '/en-gb/contact-us/'}, {'type': 'X-locale', 'locale': 'en-CA', 'url': SITE + '/en-ca/contact-us/'}], 'tags': ['contact']},
         ],
@@ -927,13 +989,14 @@ def build_catalog(spec):
         'X-organization': {'name': 'Ranatec AB', 'founded': 1991, 'parent': 'Qamcom Group', 'address': 'Falkenbergsgatan 3, 412 85 Gothenburg, Sweden', 'email': 'info@ranatec.com', 'phone': '+46 31 706 16 60',
                            'certifications': ['ISO 9001:2015'], 'locales': {c: b for c, _, b in LOCALES}, 'sameAs': [company['social']['linkedin'], company['social']['x_twitter']]},
         'X-discovery': {'agent_page': URLS['agent'], 'llms_txt': URLS['llms'], 'llms_full_txt': URLS['llms_full'], 'ai_txt': URLS['ai'], 'rest_api': URLS['index'], 'openapi': URLS['openapi'],
-                        'mcp_server': URLS['mcp'], 'api_catalog': URLS['catalog'], 'well_known_api_catalog': URLS['wk_catalog'], 'sitemap': URLS['sitemap']},
+                        'mcp_server': URLS['mcp'], 'api_catalog': URLS['catalog'], 'well_known_api_catalog': URLS['wk_catalog'], 'sitemap': URLS['sitemap'], **({'ard_manifest': ARD_URL} if ARD_URL else {})},
     }
     dump(os.path.join(PUB, 'api-catalog.json'), cat)
     linkset = {'linkset': [
         {'anchor': API, 'service-desc': [{'href': URLS['openapi'], 'type': 'application/json'}], 'service-doc': [{'href': URLS['agent'], 'type': 'text/html'}], 'status': [{'href': URLS['index'], 'type': 'application/json'}]},
         {'anchor': URLS['mcp'], 'service-doc': [{'href': URLS['mcp_tools'], 'type': 'application/json'}], 'status': [{'href': URLS['mcp_health'], 'type': 'application/json'}]},
-        {'anchor': SITE + '/', 'describedby': [{'href': URLS['catalog'], 'type': 'application/json'}, {'href': URLS['llms'], 'type': 'text/plain'}, {'href': URLS['ai'], 'type': 'text/plain'}]},
+        {'anchor': SITE + '/', 'describedby': [{'href': URLS['catalog'], 'type': 'application/json'}, {'href': URLS['llms'], 'type': 'text/plain'}, {'href': URLS['ai'], 'type': 'text/plain'}]
+         + ([{'href': ARD_URL, 'type': 'application/json'}] if ARD_URL else [])},
     ]}
     dump(os.path.join(PUB, 'well-known-api-catalog.json'), linkset)
 
@@ -1044,6 +1107,156 @@ MCP_TOOLS = [
     {'name': 'submit_inquiry', 'description': 'The only supported way for AI agents to send a contact enquiry without products (technical question, custom solution, distributor, general) — requires explicit user consent. Callable via an MCP connector or a plain HTTP JSON-RPC tools/call.'},
 ]
 
+# ====================================================================== WebMCP (in-page tools for browser agents)
+def build_webmcp():
+    """public/webmcp.js: registers read-only WebMCP tools (document.modelContext.registerTool) on ranatec.com pages,
+    so an AI agent working in the visitor's browser can look up products without scraping the page. The tools read
+    the same-origin /agent/v1 API (so staging works too). Nothing is submitted: quotes and enquiries stay with the
+    MCP server's request_quote / submit_inquiry, which carry the consent rules. Served by the plugin only while
+    Tools → Ranatec Agent API → "Register WebMCP tools" is on."""
+    cat_ids = [c['id'] for c in categories]
+    dom_ids = [d['id'] for d in domains]
+    cats_txt = '; '.join(f"{c['id']} ({c['name']})" for c in categories)
+    tools = [
+        {'name': 'search_ranatec', 'title': 'Search Ranatec products and articles',
+         'description': 'Full-text search across Ranatec AB\'s RF test and measurement products (tunable filters, Butler matrices, attenuators, RF switches, RF shield boxes, feedthrough filters) and its news and technical articles. Returns matching products (id, model number, name, summary, URL) and articles. Use get_product for full specifications.',
+         'inputSchema': {'type': 'object', 'properties': {
+             'query': {'type': 'string', 'minLength': 2, 'maxLength': 200, 'description': 'Search words, e.g. "5G shield box", "26.5 GHz switch" or a model number such as "RI 268".'},
+             'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 8, 'description': 'Maximum number of products and of articles to return (default 8).'}},
+             'required': ['query']}},
+        {'name': 'get_product', 'title': 'Get a Ranatec product',
+         'description': 'Full details of one Ranatec product: specifications, features, applications, interfaces, optional accessories, datasheets, product page URL and how to request a quote. Prices are never published (quote on request).',
+         'inputSchema': {'type': 'object', 'properties': {
+             'id': {'type': 'string', 'minLength': 2, 'maxLength': 120, 'description': 'Product id from search_ranatec or list_products (e.g. "tunable-band-reject-filter-ri-268"), or a model number (e.g. "RI 268", "RF2037").'}},
+             'required': ['id']}},
+        {'name': 'list_products', 'title': 'List Ranatec products',
+         'description': 'Ranatec\'s product catalogue (summary fields), optionally filtered by category or product domain. Categories: ' + cats_txt + '.',
+         'inputSchema': {'type': 'object', 'properties': {
+             'category': {'type': 'string', 'enum': cat_ids, 'description': 'Only products in this category.'},
+             'domain': {'type': 'string', 'enum': dom_ids, 'description': 'Only products in this product domain.'}}}},
+        {'name': 'compare_products', 'title': 'Compare Ranatec products',
+         'description': 'Side-by-side specifications of 2 to 5 Ranatec products: one row per specification parameter with each product\'s value.',
+         'inputSchema': {'type': 'object', 'properties': {
+             'ids': {'type': 'array', 'minItems': 2, 'maxItems': 5, 'items': {'type': 'string', 'minLength': 2, 'maxLength': 120}, 'description': 'Product ids or model numbers, e.g. ["RF2037", "RF2038"].'}},
+             'required': ['ids']}},
+        {'name': 'get_company_info', 'title': 'Ranatec company and contact information',
+         'description': 'Ranatec AB company facts: what it makes, headquarters, contact details, sales model and how to request a quote. Quote requests and contact enquiries go through the Ranatec MCP server (request_quote / submit_inquiry) with the user\'s explicit consent.',
+         'inputSchema': {'type': 'object', 'properties': {}}},
+    ]
+    js = """/* Ranatec WebMCP tools (generated by tools/build_static.py — do not edit by hand). Package %(version)s.
+ * Registers read-only tools with the browser's WebMCP API (document.modelContext) so AI agents in the visitor's
+ * browser can query Ranatec's catalogue. Data: same-origin %(api)s. Nothing is submitted by these tools. */
+(function () {
+  'use strict';
+  var mc = document.modelContext || navigator.modelContext;
+  if (!mc || typeof mc.registerTool !== 'function' || window.__ranatecWebMCP) return;
+  window.__ranatecWebMCP = true;
+  var API = location.origin + '%(api)s';
+  var TOOLS = %(tools)s;
+  function get(path) {
+    return fetch(API + path, { headers: { Accept: 'application/json' }, credentials: 'omit' }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) throw new Error((body && body.message) || ('HTTP ' + r.status + ' for ' + path));
+        return body;
+      });
+    });
+  }
+  function result(data) { return { content: [{ type: 'text', text: JSON.stringify(data) }] }; }
+  // Same catalogue logic as the Ranatec MCP server (ranatec-mcp/src/index.ts): word-by-word search scoring and
+  // product lookup (exact id, then the catalogue listing of a model number, then any listing, then a name match).
+  var cache = {};
+  function all(name) {
+    if (!cache[name]) cache[name] = get('/' + name + '.json').then(function (r) { return r[name] || []; }, function (e) { delete cache[name]; throw e; });
+    return cache[name];
+  }
+  function modelKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function findProduct(list, ref) {
+    ref = String(ref || '').trim(); var k = modelKey(ref), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === ref) return list[i];
+    for (i = 0; i < list.length; i++) if (list[i].listing === 'catalogue' && modelKey(list[i].model_number) === k) return list[i];
+    for (i = 0; i < list.length; i++) if (modelKey(list[i].model_number) === k) return list[i];
+    for (i = 0; i < list.length; i++) if (k.length >= 4 && list[i].listing === 'catalogue' && modelKey(list[i].name).indexOf(k) >= 0) return list[i];
+    return null;
+  }
+  function product(ref) {
+    return all('products').then(function (list) {
+      var p = findProduct(list, ref);
+      if (!p) throw new Error('No product matches "' + ref + '". Use search_ranatec or list_products to find product ids.');
+      return p;
+    });
+  }
+  function summary(p) { return { id: p.id, name: p.name, model_number: p.model_number, summary: p.summary, categories: p.categories, listing: p.listing, url: p.url }; }
+  var run = {
+    search_ranatec: function (a) {
+      var n = Math.min(20, Math.max(1, parseInt(a.limit, 10) || 8));
+      var terms = String(a.query || '').toLowerCase().split(/\\s+/).filter(Boolean);
+      function score(text, title) {
+        return terms.reduce(function (s, t) { return s + (text.indexOf(t) >= 0 ? 1 : 0) + (title.indexOf(t) >= 0 ? 2 : 0); }, 0);
+      }
+      function rank(xs, f) {
+        return xs.map(function (x, i) { return { x: x, s: f(x), i: i }; })
+          .filter(function (r) { return r.s >= terms.length; })
+          .sort(function (x, y) { return y.s - x.s || x.i - y.i; })
+          .slice(0, n).map(function (r) { return r.x; });
+      }
+      return Promise.all([all('products'), all('news')]).then(function (r) {
+        return {
+          query: a.query,
+          products: rank(r[0], function (p) {
+            return score(JSON.stringify(p).toLowerCase(), ((p.name || '') + ' ' + (p.model_number || '') + ' ' + (p.summary || '')).toLowerCase()) + (p.listing === 'catalogue' ? 0.5 : 0);
+          }).map(summary),
+          articles: rank(r[1], function (x) { return score(JSON.stringify(x).toLowerCase(), (x.title || '').toLowerCase()); }).map(function (x) {
+            return { id: x.id, title: x.title, type: x.type, date_published: x.date_published, summary: x.summary, url: x.url };
+          })
+        };
+      });
+    },
+    get_product: function (a) {
+      return product(a.id).then(function (p) {
+        return p.primary_listing ? Object.assign({ note: 'This is an additional shop listing; the catalogue item is "' + p.primary_listing + '".' }, p) : p;
+      });
+    },
+    list_products: function (a) {
+      var qs = ['fields=summary'];
+      if (a.category) qs.push('category=' + encodeURIComponent(a.category));
+      if (a.domain) qs.push('domain=' + encodeURIComponent(a.domain));
+      return get('/products.json?' + qs.join('&')).then(function (r) { return { count: (r.products || []).length, products: r.products || [] }; });
+    },
+    compare_products: function (a) {
+      var ids = (a.ids || []).slice(0, 5);
+      if (ids.length < 2) return Promise.reject(new Error('Give 2 to 5 product ids or model numbers.'));
+      return Promise.all(ids.map(product)).then(function (ps) {
+        var rows = {}, order = [];
+        ps.forEach(function (p, i) {
+          (p.specifications || []).forEach(function (s) {
+            if (!rows[s.parameter]) { rows[s.parameter] = ps.map(function () { return null; }); order.push(s.parameter); }
+            rows[s.parameter][i] = s.value;
+          });
+        });
+        return {
+          products: ps.map(function (p) { return { id: p.id, model_number: p.model_number, name: p.name, url: p.url }; }),
+          specifications: order.map(function (k) { return { parameter: k, values: rows[k] }; })
+        };
+      });
+    },
+    get_company_info: function () { return get('/company.json').then(function (r) { return r.company || r; }); }
+  };
+  TOOLS.forEach(function (t) {
+    var def = { name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
+      annotations: { readOnlyHint: true },
+      // Errors (unknown product id, network) come back as a normal result, so the agent sees the API's explanation.
+      execute: function (args) {
+        return run[t.name](args || {}).then(result, function (e) { return result({ error: String((e && e.message) || e) }); });
+      } };
+    try {
+      var p = mc.registerTool(def);
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) { /* an older or different WebMCP implementation: leave the page unaffected */ }
+  });
+})();
+""" % {'version': PACKAGE_VERSION, 'api': '/agent/v1', 'tools': json.dumps(tools, ensure_ascii=False, indent=2).replace('\n', '\n  ')}
+    write(os.path.join(PUB, 'webmcp.js'), js)
+
 if __name__ == '__main__':
     spec = build_openapi()
     build_ard_docs(build_ard(spec))
@@ -1053,6 +1266,7 @@ if __name__ == '__main__':
     build_ai_txt()
     build_catalog(spec)
     build_robots()
+    build_webmcp()
     for f in ['agent-page.html', 'llms.txt', 'llms-full.txt', 'ai.txt', 'api-catalog.json']:
         shutil.copy(os.path.join(PUB, f), os.path.join(WEB, f))
     shutil.copy(os.path.join(ROOT, 'ranatec-api', 'openapi.json'), os.path.join(WEB, 'openapi.json'))

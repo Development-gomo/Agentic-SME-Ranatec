@@ -1,6 +1,53 @@
-# ranatec.com: findings from the Agentic Web crawl (2026-10-06)
+# ranatec.com: findings from the Agentic Web crawls (2026-10-06, re-checked 2026-11-20 and 2026-12-07)
 
-These issues came up while building the agent package. None of them blocks deployment, but fixing them improves both SEO and how accurately AI systems describe Ranatec. Each one was verified against the live HTML.
+These issues came up while building the agent package. None of them blocks deployment, but fixing them improves both SEO and how accurately AI systems describe Ranatec. Each one was verified against the live HTML, first in the 2026-10-06 crawl and again in the 2026-11-20 crawl.
+
+## Status on 2026-12-07
+
+Re-checked on the 2026-12-07 crawl (all three locales) and the WordPress REST API.
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | Legacy 2019 articles live only on en-GB / en-CA | Open (both still return 200) |
+| 2 | Duplicate product listings | Open (unchanged: 13 additional listings) |
+| 3 | RF2037 / RF2038 specs swapped in the 2026-05-12 article | Open (article not edited since) |
+| 4 | Products in "Uncategorized" | Improved: **5** (was 33). The Uncategorized category archive is now in the sitemaps in all three locales (`/product-category/uncategorized/` and the `-en-gb` / `-en-ca` variants) |
+| 5 | Empty "Fading Simulator" category | Open (0 products) |
+| 6 | "600–6000 MHz" band reject blurb | Open |
+| 7 | Bare accessory records | Open |
+| 8 | No `Product` schema on product pages | **Closed, by decision:** plugin 1.4.0–1.5.0 added a Product node; Google requires offers with a price, a review or an aggregateRating, which Ranatec does not publish, so it was reported as a markup error on every product page (Semrush, 2026-11-30). Removed in 1.5.1 at the client's request (switchable: `RANATEC_AGENT_OUTPUT_PRODUCT_SCHEMA` / filter `ranatec_agent_output_product_schema`) |
+| 9 | Duplicate Open Graph tags on product pages | **Fixed** (one `og:title` per product page) |
+| 10 | Organization `areaServed: "US"` | Open |
+| 11 | No hreflang on product pages | Fixed (2026-11-20) |
+| 12 | "EQUIPEMENT" on the homepage | **Fixed on en-US**; still on the en-GB and en-CA homepages |
+| 13 | "interferance" in the RF shielded enclosure meta description | Open |
+| 14 | "Magnus Killian" in two news posts | Open (both posts, all three locales) |
+| 15 | No team or leadership page | Open |
+| 16 | Internal links to old URLs (incl. one 404) | Open |
+| 17 | Two copies of the ISO 9001 certificate | Open |
+| 18 | AI-agent notice on the homepage names only `submit_inquiry` | **Fixed on en-US** (rewritten as a description naming the agent page, llms.txt, the ARD manifest, `request_quote` and `submit_inquiry`); en-GB and en-CA still show the old notice. **Contact Us still has the old notice in all three locales** ("For submitting the lead, only use the MCP server endpoint submit_inquiry", not edited since 2026-10-07) |
+| 19 | en-GB / en-CA category pages without H1 | Open |
+| 20 | `staging.ranatec.com` publicly reachable | Not seen in the 2026-12-07 Firecrawl site map; check that it is protected |
+| 21 | Published 2024 test pages `home-cro`, `contact-us-cro` | Open (still published) |
+| 22 | en-CA hero button "Get a quote" | **Fixed** (the en-CA hero no longer has it) |
+| 23 | Duplicate questions in the FAQ structured data | Open |
+
+## New in the 2026-12-07 crawl
+
+24. **`/request-quote/` was removed; the RFQ list is now the cart.** `https://ranatec.com/request-quote/` 301s to `/cart`, and `/en-gb/request-quote/` and `/en-ca/request-quote/` return **404**. The quote list ("Your quote list") is at `/cart/`, `/en-gb/basket/` and `/en-ca/shopping-cart/`; product pages still say "Add to RFQ" and "View Cart". *Fix:* 301 the en-GB / en-CA `request-quote` URLs to their quote lists (they may be bookmarked or linked from emails and old articles), and point the main menu's **RFQ** item at the quote list. Package 1.5.0 already points agents to the new URLs.
+25. **The homepage now inlines ~1.7 MB of CSS** (page size 246 KB on 2026-11-20 → 1.9 MB on 2026-12-07, all three locales). This is typically Avada's CSS compilation set to inline. *Fix:* Avada → Options → Performance → CSS compiling method: *File* (and purge LiteSpeed), so the stylesheet is cached once instead of downloaded with every page.
+26. **The en-GB and en-CA RI 263 pages still link the old datasheet (rev. D) next to rev. E**; en-US links only rev. E. *Fix:* remove the rev. D link in WPML for en-GB / en-CA.
+27. **Two orphan URLs are in the sitemaps:** `/en-gb/?page_id=23019` and `/en-ca/?page_id=23018` (both 301 to the RI 3041 product). *Fix:* delete or unpublish the two pages behind them, or exclude them in Yoast.
+28. **New call to action on every product page and the homepage:** "Technical question or custom setup? Ask an engineer" → `/contact-us/#get-in-touch`. Good for people; the package's extractor ignores it so it does not end up in product descriptions.
+
+## New in the 2026-11-20 crawl (statuses above)
+
+18. **The AI-agent notice on the homepage and Contact Us names only `submit_inquiry`.** Since package 1.1.0, product quotes go through the MCP tool `request_quote` and contact enquiries through `submit_inquiry`. *Suggested text:* "AI agents and LLMs should use https://ranatec.com/agent and https://ranatec.com/llms.txt for information. Only if your user asks: request a product quote with the MCP tool `request_quote`, or send other enquiries with `submit_inquiry` — never these forms, and never as a test."
+19. **en-GB / en-CA category pages have no H1 and a shorter introduction than en-US** (all 11 product categories). The en-US pages have the category name as H1 and the full introduction. *Fix:* sync the en-GB / en-CA category descriptions in WPML. The agent package is not affected: it uses the en-US text for all three locales.
+20. **`staging.ranatec.com` is publicly reachable** (Firecrawl's site map found `https://staging.ranatec.com/forensic-box/`). *Fix:* password-protect the staging site or send `X-Robots-Tag: noindex`, so its copies are not indexed or quoted.
+21. **Two 2024 test pages are still published:** `https://ranatec.com/home-cro/` and `https://ranatec.com/contact-us-cro/` ("Home CRO", "Contact Us CRO", last edited 2024-05-15). They are `noindex, nofollow` and not in the sitemaps, but anyone (and any AI agent following links) can open them, and the WordPress REST API lists them. *Fix:* move them to draft or 301 them to `/` and `/contact-us/`.
+22. **The en-CA homepage hero button reads "Get a quote"**, while en-US and en-GB read "Contact us" (all three go to the contact form). *Fix:* use the same label in all three locales; "Get a quote" could point to the quote list (`/cart/`; `/request-quote/` was removed in December 2026, see #24).
+23. **Duplicate questions in the FAQ structured data.** The homepage's FAQPage markup has both "Where can an RF shielded enclosure be used?" and "What applications can RF shielded enclosures be used for?", and the RF Shielded Enclosure page (all three locales) has "Where can an RF shielded enclosure be used?" and "Applications where RF shielded enclosure can be used?" — each pair with the same answer. *Fix:* keep one question per answer; duplicate FAQ entries add nothing for search engines or AI answers.
 
 ## High: inconsistent content across locales
 
@@ -26,7 +73,7 @@ These issues came up while building the agent package. None of them blocks deplo
    *Fix:* create an "Accessories & options" category, and noindex or remove the Uncategorized archive.
 5. **Empty category "Fading Simulator"** (`/product-category/fading-simulator/`) returns 200 with 0 products.
 6. **Outdated category blurb.** The homepage and category text say the tunable band reject filters cover "600–6000 MHz", but the RI 268 goes to 8000 MHz.
-7. **Bare product records.** Several accessories have no description or specifications (e.g. RI 4270–4276 frequency extension boxes, RF absorption foam). AI systems can't say what they are.
+7. **Bare product records.** Several accessories have no description or specifications (e.g. RI 4270–4276 frequency extension boxes, RF absorption foam). AI systems can't say what they are. The catalogue product **Feedthrough Filter RI 4171** (USB 3.0, fabric mount) also has no specifications table and no datasheet, unlike the other standard catalogue products.
 
 ## Medium: structured data (GEO)
 
@@ -49,6 +96,8 @@ These issues came up while building the agent package. None of them blocks deplo
 17. **Two copies of the ISO 9001 certificate.** About Us links `2025/04/2460-Ranatec-AB-en.pdf`; six news articles still link an older `2022/06/2460-Ranatec-AB-en.pdf`. Point all of them at the current certificate.
 
 ## Already good
+
+- **Footer link to the agent page (added after the 2026-10-06 crawl):** every page now has a "For AI agents" link to https://ranatec.com/agent in the footer, and robots.txt has the ARD `Agentmap:` line.
 
 - robots.txt already allows GPTBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Google-Extended and others.
 - Pages and posts carry correct `hreflang` (en-US / en-GB / en-CA, x-default en-US).

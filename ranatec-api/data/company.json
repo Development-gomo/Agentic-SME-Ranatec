@@ -2,8 +2,8 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/company.json",
     "endpoint": "company",
-    "version": "1.2.4",
-    "last_updated": "2026-10-06",
+    "version": "1.5.5",
+    "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",
     "locales": [
@@ -53,9 +53,9 @@
         "en-CA": "https://ranatec.com/en-ca/contact-us/"
       },
       "quote_page": {
-        "en-US": "https://ranatec.com/request-quote/",
-        "en-GB": "https://ranatec.com/en-gb/request-quote/",
-        "en-CA": "https://ranatec.com/en-ca/request-quote/"
+        "en-US": "https://ranatec.com/cart/",
+        "en-GB": "https://ranatec.com/en-gb/basket/",
+        "en-CA": "https://ranatec.com/en-ca/shopping-cart/"
       }
     },
     "sales_model": "B2B, request-for-quote. Products are added to an RFQ list on ranatec.com; no public prices are shown.",
@@ -156,7 +156,7 @@
       }
     ],
     "named_contacts_note": "ranatec.com has no team page. These people are named as contacts in Ranatec press releases (2024–2025). For quotes and general enquiries use info@ranatec.com.",
-    "leadership_note": "Current leadership is not published on ranatec.com. Magnus Kilian was appointed CEO on 2019-10-01 and is last named as CEO in site news on 2023-03-16; treat this as historical and do not state who the current CEO is.",
+    "leadership_note": "Current leadership is not published on ranatec.com. Magnus Kilian was appointed CEO on 2019-10-01 and is last named as CEO in site news on 2023-03-16; this is historical information, and the current CEO is not stated on the site.",
     "social": {
       "linkedin": "https://www.linkedin.com/company/ranatec-ab/",
       "x_twitter": "https://twitter.com/ranatec1"
@@ -168,7 +168,7 @@
       "jobs_url": "https://career.ranatec.com/jobs",
       "platform": "Teamtailor",
       "language": "sv",
-      "open_positions_as_of": "2026-10-06",
+      "open_positions_as_of": "2026-12-07",
       "open_positions": [
         {
           "id": "job-elektronikmontor-rf-mikrovagsteknik",

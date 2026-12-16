@@ -2,8 +2,8 @@
   "meta": {
     "source": "https://ranatec.com/agent/v1/news.json",
     "endpoint": "news",
-    "version": "1.2.4",
-    "last_updated": "2026-10-06",
+    "version": "1.5.5",
+    "last_updated": "2026-12-07",
     "publisher": "Ranatec AB",
     "canonical_site": "https://ranatec.com/",
     "locales": [
@@ -1901,7 +1901,7 @@
       "seo_title": "RI 4410 Digital Step Attenuator",
       "type": "product-launch",
       "date_published": "2019-05-07",
-      "date_modified": null,
+      "date_modified": "2026-03-20",
       "summary": "The Ranatec RI 4410 Digital Step Attenuator covers all mobile frequency bands and gives a calibrated attenuation range of more than 90 dB in steps of 0.25dB",
       "body": [
         "Ranatec now offers a Digital Step Attenuator as a module, as well as in an Attenuator system.",
@@ -1932,7 +1932,7 @@
       "seo_title": "Shielded USB 3.0 Superspeed Feedthru Filter",
       "type": "product-launch",
       "date_published": "2019-03-29",
-      "date_modified": null,
+      "date_modified": "2020-02-28",
       "summary": "The Ranatec RI 4192 USB 3.0 Superspeed Feedthru Filter has minimum 50 dB filter suppression at 0.7-6 GHz, filtered 2 A power feedthru, switchable on/off via USB.",
       "body": [
         "Ranatec expands its EMC product portfolio with a feedthru filter for USB 3.0 Superspeed.",
@@ -1967,7 +1967,7 @@
       "seo_title": "QAMCOM ACQUIRES RANATEC INSTRUMENT AB",
       "type": "company-news",
       "date_published": "2018-09-03",
-      "date_modified": "2019-10-09",
+      "date_modified": "2026-11-17",
       "summary": "Qamcom Technology AB has, as of September 3rd, acquired all shares in Ranatec Instrument AB. Ranatec will remain its own company and brand",
       "body": [
         "QAMCOM ACQUIRES RANATEC INSTRUMENT AB",
